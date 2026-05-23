@@ -159,6 +159,45 @@ Handoff:
    and returned turn id.
 5. If app-server fails, offer clipboard copy and file export of the same bundle.
 
+Example JSON-RPC shape:
+
+```json
+{
+  "id": 12,
+  "method": "turn/start",
+  "params": {
+    "threadId": "019e51f1-8b45-7750-94fe-246fd9cd95ac",
+    "input": [
+      {
+        "type": "text",
+        "text": "Please address this Nitpick review bundle...",
+        "text_elements": []
+      }
+    ],
+    "cwd": "/path/to/worktree"
+  }
+}
+```
+
+Example review bundle:
+
+```xml
+<nitpick-review version="1">
+  <session id="rev_2026_05_22_001" repo="/path/to/repo" worktree="/path/to/worktree" base="origin/main" head="HEAD" />
+  <commit id="c_001" sha="8f4c2a1" patch-id="1b7a..." subject="Normalize retry handling">
+    <comment id="np_001" file="src/retry.ts" side="new" start-line="42" end-line="44" severity="major">
+      <anchor hunk="@@ -35,13 +35,16 @@" />
+      <message>This changes retry behavior for non-idempotent requests. Please preserve the previous guard or explain why it is safe.</message>
+      <requested-action>Create a fixup commit for this comment and include a Nitpick-Comment-Ids trailer.</requested-action>
+    </comment>
+  </commit>
+</nitpick-review>
+```
+
+The XML format is intentionally small and focused on commit-stack review. It is
+inspired by `wong2/diffx`, with Nitpick-specific fields for commits, file
+ranges, comment state, and Codex actions.
+
 Prompt Codex to create `fixup!` commits and include a trailer:
 
 ```text
