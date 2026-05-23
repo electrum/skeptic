@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
+  <title id="title">Nitpick commit review workspace mockup</title>
+  <desc id="desc">A desktop code review interface with commit stack, file tree, diff, reviewed status, and inline comment.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f6f3ee; }
+      .window { fill: #ffffff; stroke: #d8d2c8; stroke-width: 1; }
+      .bar { fill: #23272e; }
+      .panel { fill: #fbfaf8; stroke: #dfd8ce; stroke-width: 1; }
+      .panel-dark { fill: #2f343b; }
+      .text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #24272c; }
+      .white { fill: #ffffff; }
+      .muted { fill: #6c7179; }
+      .tiny { font-size: 12px; }
+      .small { font-size: 14px; }
+      .body { font-size: 16px; }
+      .heading { font-size: 18px; font-weight: 700; }
+      .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 14px; }
+      .pill { fill: #e9edf1; }
+      .selected { fill: #e5f0ff; stroke: #7aa7df; stroke-width: 1; }
+      .green { fill: #dff4e6; }
+      .green-text { fill: #257a42; }
+      .red { fill: #fde8e5; }
+      .red-text { fill: #b3473b; }
+      .blue { fill: #dcecff; }
+      .blue-text { fill: #296cae; }
+      .amber { fill: #fff0cd; }
+      .amber-text { fill: #8c6515; }
+      .line-add { fill: #e8f6ec; }
+      .line-del { fill: #fdecea; }
+      .line-neutral { fill: #ffffff; }
+      .comment { fill: #fffaf0; stroke: #d6a93c; stroke-width: 1.5; }
+      .divider { stroke: #ded8ce; stroke-width: 1; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1440" height="900"/>
+  <rect x="36" y="28" width="1368" height="844" rx="12" class="window"/>
+  <rect x="36" y="28" width="1368" height="52" rx="12" class="bar"/>
+  <rect x="36" y="62" width="1368" height="18" class="bar"/>
+
+  <circle cx="64" cy="54" r="6" fill="#f46b5d"/>
+  <circle cx="84" cy="54" r="6" fill="#f3bd4f"/>
+  <circle cx="104" cy="54" r="6" fill="#57c46f"/>
+  <text x="130" y="60" class="text small white">nitpick - /Users/dphillips/src/airlift - review origin/main..HEAD</text>
+  <text x="846" y="59" class="text tiny white">Codex: Build local code review app</text>
+  <rect x="1118" y="42" width="102" height="24" rx="12" fill="#3d4650"/>
+  <text x="1138" y="59" class="text tiny white">7 comments</text>
+  <rect x="1232" y="42" width="138" height="24" rx="12" fill="#406a4b"/>
+  <text x="1252" y="59" class="text tiny white">Send to Codex</text>
+
+  <rect x="56" y="100" width="326" height="744" rx="8" class="panel"/>
+  <text x="76" y="132" class="text heading">Commit Stack</text>
+  <text x="76" y="154" class="text tiny muted">origin/main..HEAD - 8 commits</text>
+
+  <rect x="76" y="180" width="286" height="74" rx="8" class="green"/>
+  <text x="94" y="205" class="text small green-text">reviewed</text>
+  <text x="94" y="228" class="text small">8f4c2a1 Normalize retry handling</text>
+  <text x="94" y="247" class="text tiny muted">4 files - 1 comment - fix pending</text>
+
+  <rect x="76" y="266" width="286" height="82" rx="8" class="selected"/>
+  <text x="94" y="292" class="text small blue-text">in review</text>
+  <text x="94" y="315" class="text small">41c09de Split coordinator state</text>
+  <text x="94" y="334" class="text tiny muted">6 files - 2 comments - 4/6 files reviewed</text>
+
+  <rect x="76" y="360" width="286" height="74" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
+  <text x="94" y="385" class="text small amber-text">needs review</text>
+  <text x="94" y="408" class="text small">c2c8812 Add timeout budget</text>
+  <text x="94" y="427" class="text tiny muted">3 files - no comments</text>
+
+  <rect x="76" y="446" width="286" height="74" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
+  <text x="94" y="471" class="text small muted">not started</text>
+  <text x="94" y="494" class="text small">c91b602 Remove dead config path</text>
+  <text x="94" y="513" class="text tiny muted">2 files</text>
+
+  <rect x="76" y="548" width="286" height="168" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
+  <text x="94" y="578" class="text heading">Session</text>
+  <text x="94" y="608" class="text small muted">Reviewed commits</text>
+  <rect x="226" y="594" width="114" height="18" rx="9" class="pill"/>
+  <text x="240" y="608" class="text tiny">1 / 8 complete</text>
+  <text x="94" y="642" class="text small muted">Open comments</text>
+  <rect x="226" y="628" width="114" height="18" rx="9" class="amber"/>
+  <text x="260" y="642" class="text tiny amber-text">7</text>
+  <text x="94" y="676" class="text small muted">Fixups pending</text>
+  <rect x="226" y="662" width="114" height="18" rx="9" class="blue"/>
+  <text x="260" y="676" class="text tiny blue-text">3</text>
+
+  <rect x="402" y="100" width="286" height="744" rx="8" class="panel"/>
+  <text x="422" y="132" class="text heading">Files In Commit</text>
+  <text x="422" y="154" class="text tiny muted">41c09de - 4 of 6 reviewed</text>
+
+  <rect x="422" y="182" width="246" height="42" rx="6" class="green"/>
+  <text x="444" y="208" class="text small">src/coordinator/state.ts</text>
+  <text x="636" y="208" class="text tiny green-text">done</text>
+
+  <rect x="422" y="236" width="246" height="42" rx="6" class="selected"/>
+  <text x="444" y="262" class="text small">src/coordinator/retry.ts</text>
+  <text x="625" y="262" class="text tiny blue-text">2 notes</text>
+
+  <rect x="422" y="290" width="246" height="42" rx="6" fill="#ffffff" stroke="#e1dbd1"/>
+  <text x="444" y="316" class="text small">src/client/session.ts</text>
+  <text x="626" y="316" class="text tiny muted">open</text>
+
+  <rect x="422" y="344" width="246" height="42" rx="6" fill="#ffffff" stroke="#e1dbd1"/>
+  <text x="444" y="370" class="text small">test/retry.test.ts</text>
+  <text x="626" y="370" class="text tiny muted">open</text>
+
+  <line x1="708" y1="100" x2="708" y2="844" class="divider"/>
+
+  <rect x="728" y="100" width="646" height="744" rx="8" class="panel"/>
+  <text x="752" y="132" class="text heading">src/coordinator/retry.ts</text>
+  <text x="752" y="154" class="text tiny muted">Split coordinator state - unified diff - 2 comments</text>
+  <rect x="1212" y="116" width="138" height="28" rx="14" class="green"/>
+  <text x="1242" y="135" class="text tiny green-text">Mark reviewed</text>
+
+  <rect x="752" y="180" width="598" height="34" class="panel-dark"/>
+  <text x="772" y="202" class="text mono white">@@ -37,10 +37,15 @@ function shouldRetry(request, error) {</text>
+
+  <rect x="752" y="214" width="598" height="30" class="line-neutral"/>
+  <text x="772" y="234" class="mono muted"> 37</text>
+  <text x="826" y="234" class="mono">if (!request.idempotent) return false;</text>
+
+  <rect x="752" y="244" width="598" height="30" class="line-del"/>
+  <text x="772" y="264" class="mono red-text">-38</text>
+  <text x="826" y="264" class="mono red-text">return error.status &gt;= 500;</text>
+
+  <rect x="752" y="274" width="598" height="30" class="line-add"/>
+  <text x="772" y="294" class="mono green-text">+38</text>
+  <text x="826" y="294" class="mono green-text">const retryable = error.status &gt;= 500;</text>
+
+  <rect x="752" y="304" width="598" height="30" class="line-add"/>
+  <text x="772" y="324" class="mono green-text">+39</text>
+  <text x="826" y="324" class="mono green-text">return retryable || error.code === "ECONNRESET";</text>
+
+  <rect x="752" y="334" width="598" height="30" class="line-neutral"/>
+  <text x="772" y="354" class="mono muted"> 40</text>
+  <text x="826" y="354" class="mono">}</text>
+
+  <rect x="794" y="384" width="488" height="132" rx="8" class="comment"/>
+  <text x="818" y="414" class="text small amber-text">np_014 - open - sent to Codex</text>
+  <text x="818" y="442" class="text small">This now retries ECONNRESET for non-idempotent requests.</text>
+  <text x="818" y="466" class="text small">Please preserve the previous guard or justify why this is safe.</text>
+  <rect x="818" y="484" width="126" height="22" rx="11" class="amber"/>
+  <text x="838" y="500" class="text tiny amber-text">fix pending</text>
+
+  <rect x="752" y="552" width="598" height="34" class="panel-dark"/>
+  <text x="772" y="574" class="text mono white">@@ -71,6 +76,9 @@ export function retryBudget(...) {</text>
+  <rect x="752" y="586" width="598" height="30" class="line-add"/>
+  <text x="772" y="606" class="mono green-text">+76</text>
+  <text x="826" y="606" class="mono green-text">budget.recordAttempt(request.key);</text>
+  <rect x="752" y="616" width="598" height="30" class="line-neutral"/>
+  <text x="772" y="636" class="mono muted"> 77</text>
+  <text x="826" y="636" class="mono">return budget.remaining(request.key);</text>
+</svg>
