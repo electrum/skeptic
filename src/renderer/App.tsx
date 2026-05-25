@@ -35,6 +35,22 @@ type DiffFontSize = "12px" | "13px" | "14px" | "15px" | "16px";
 type DiffLineHeight = "18px" | "20px" | "22px" | "24px" | "25px" | "26px" | "28px";
 type DiffSyntaxThemePair = { dark: DiffsThemeNames; light: DiffsThemeNames };
 type SettingOption<T extends string> = { value: T; label: string; description?: string };
+type AppSettings = {
+  diffFontFamily: DiffFontFamily;
+  diffFontSize: DiffFontSize;
+  diffIndicators: DiffIndicators;
+  diffLineHeight: DiffLineHeight;
+  diffStyle: DiffStyle;
+  diffSyntaxTheme: DiffSyntaxTheme;
+  expandUnchanged: boolean;
+  flattenEmptyDirectories: boolean;
+  ignoreWhitespace: boolean;
+  lineDiffType: LineDiffTypes;
+  showBackgrounds: boolean;
+  showLineNumbers: boolean;
+  themeType: ThemeTypes;
+  wrapLines: boolean;
+};
 
 const defaultFontFamily = 'ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const defaultFontFamilyOption: SettingOption<DiffFontFamily> = {
@@ -44,6 +60,7 @@ const defaultFontFamilyOption: SettingOption<DiffFontFamily> = {
 };
 const defaultFontSize: DiffFontSize = "14px";
 const defaultLineHeight: DiffLineHeight = "25px";
+const appSettingsStorageKey = "skeptic:appSettings:v1";
 
 const themeOptions: SettingOption<ThemeTypes>[] = [
   { value: "system", label: "Auto", description: "Match the system color mode" },
@@ -89,6 +106,23 @@ const diffSyntaxThemeOptions: SettingOption<DiffSyntaxTheme>[] = [
   { value: "kanagawa", label: "Kanagawa" },
 ];
 
+const defaultAppSettings: AppSettings = {
+  diffFontFamily: defaultFontFamily,
+  diffFontSize: defaultFontSize,
+  diffIndicators: "bars",
+  diffLineHeight: defaultLineHeight,
+  diffStyle: "unified",
+  diffSyntaxTheme: "pierre",
+  expandUnchanged: false,
+  flattenEmptyDirectories: true,
+  ignoreWhitespace: false,
+  lineDiffType: "word-alt",
+  showBackgrounds: true,
+  showLineNumbers: true,
+  themeType: "system",
+  wrapLines: false,
+};
+
 const lineDiffOptions: SettingOption<LineDiffTypes>[] = [
   { value: "word-alt", label: "Word-Alt", description: "Highlight entire words with enhanced grouping" },
   { value: "word", label: "Word", description: "Highlight changed words within lines" },
@@ -119,6 +153,7 @@ const minFilePaneWidth = 260;
 const maxFilePaneWidth = 560;
 
 function App() {
+  const [initialSettings] = useState(readInitialAppSettings);
   const [windowMode, setWindowMode] = useState<SkepticWindowMode | null>(null);
   const [session, setSession] = useState<SessionSummary | null>(null);
   const [commits, setCommits] = useState<CommitSummary[]>([]);
@@ -135,25 +170,25 @@ function App() {
   const [codexThreadsLoading, setCodexThreadsLoading] = useState(false);
   const [codexThreadsError, setCodexThreadsError] = useState<string | null>(null);
   const [openingThreadId, setOpeningThreadId] = useState<string | null>(null);
-  const [diffStyle, setDiffStyle] = useState<DiffStyle>("unified");
-  const [diffIndicators, setDiffIndicators] = useState<DiffIndicators>("bars");
-  const [ignoreWhitespace, setIgnoreWhitespace] = useState(false);
-  const [lineDiffType, setLineDiffType] = useState<LineDiffTypes>("word-alt");
-  const [themeType, setThemeType] = useState<ThemeTypes>("system");
-  const [diffSyntaxTheme, setDiffSyntaxTheme] = useState<DiffSyntaxTheme>("pierre");
+  const [diffStyle, setDiffStyle] = useState<DiffStyle>(initialSettings.diffStyle);
+  const [diffIndicators, setDiffIndicators] = useState<DiffIndicators>(initialSettings.diffIndicators);
+  const [ignoreWhitespace, setIgnoreWhitespace] = useState(initialSettings.ignoreWhitespace);
+  const [lineDiffType, setLineDiffType] = useState<LineDiffTypes>(initialSettings.lineDiffType);
+  const [themeType, setThemeType] = useState<ThemeTypes>(initialSettings.themeType);
+  const [diffSyntaxTheme, setDiffSyntaxTheme] = useState<DiffSyntaxTheme>(initialSettings.diffSyntaxTheme);
   const [availableFontFamilies, setAvailableFontFamilies] = useState<SettingOption<DiffFontFamily>[]>([defaultFontFamilyOption]);
-  const [diffFontFamily, setDiffFontFamily] = useState<DiffFontFamily>(defaultFontFamily);
-  const [diffFontSize, setDiffFontSize] = useState<DiffFontSize>(defaultFontSize);
-  const [diffLineHeight, setDiffLineHeight] = useState<DiffLineHeight>(defaultLineHeight);
+  const [diffFontFamily, setDiffFontFamily] = useState<DiffFontFamily>(initialSettings.diffFontFamily);
+  const [diffFontSize, setDiffFontSize] = useState<DiffFontSize>(initialSettings.diffFontSize);
+  const [diffLineHeight, setDiffLineHeight] = useState<DiffLineHeight>(initialSettings.diffLineHeight);
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
   const [bulkCollapsePhase, setBulkCollapsePhase] = useState<BulkCollapsePhase>("collapsing");
   const [hunkReviews, setHunkReviews] = useState<Record<string, HunkReviewState>>({});
-  const [wrapLines, setWrapLines] = useState(false);
-  const [expandUnchanged, setExpandUnchanged] = useState(false);
-  const [showBackgrounds, setShowBackgrounds] = useState(true);
-  const [showLineNumbers, setShowLineNumbers] = useState(true);
+  const [wrapLines, setWrapLines] = useState(initialSettings.wrapLines);
+  const [expandUnchanged, setExpandUnchanged] = useState(initialSettings.expandUnchanged);
+  const [showBackgrounds, setShowBackgrounds] = useState(initialSettings.showBackgrounds);
+  const [showLineNumbers, setShowLineNumbers] = useState(initialSettings.showLineNumbers);
   const [filePaneWidth, setFilePaneWidth] = useState(readInitialFilePaneWidth);
-  const [flattenEmptyDirectories, setFlattenEmptyDirectories] = useState(true);
+  const [flattenEmptyDirectories, setFlattenEmptyDirectories] = useState(initialSettings.flattenEmptyDirectories);
   const [error, setError] = useState<string | null>(null);
   const chatPickerRef = useRef<HTMLDivElement>(null);
   const commitListRef = useRef<HTMLDivElement>(null);
@@ -533,9 +568,42 @@ function App() {
       })
       .catch(() => {
         setAvailableFontFamilies([defaultFontFamilyOption]);
-        setDiffFontFamily(defaultFontFamily);
       });
   }, [windowMode]);
+
+  useEffect(() => {
+    writeAppSettings({
+      diffFontFamily,
+      diffFontSize,
+      diffIndicators,
+      diffLineHeight,
+      diffStyle,
+      diffSyntaxTheme,
+      expandUnchanged,
+      flattenEmptyDirectories,
+      ignoreWhitespace,
+      lineDiffType,
+      showBackgrounds,
+      showLineNumbers,
+      themeType,
+      wrapLines,
+    });
+  }, [
+    diffFontFamily,
+    diffFontSize,
+    diffIndicators,
+    diffLineHeight,
+    diffStyle,
+    diffSyntaxTheme,
+    expandUnchanged,
+    flattenEmptyDirectories,
+    ignoreWhitespace,
+    lineDiffType,
+    showBackgrounds,
+    showLineNumbers,
+    themeType,
+    wrapLines,
+  ]);
 
   useEffect(() => {
     if (windowMode !== "picker") return;
@@ -992,6 +1060,66 @@ function useResolvedTheme(themeType: ThemeTypes): "dark" | "light" {
 
   if (themeType === "system") return systemTheme;
   return themeType;
+}
+
+function readInitialAppSettings(): AppSettings {
+  const stored = readStoredObject(appSettingsStorageKey);
+  if (!stored) return defaultAppSettings;
+
+  return {
+    diffFontFamily: typeof stored.diffFontFamily === "string" && stored.diffFontFamily.trim() !== ""
+      ? stored.diffFontFamily
+      : defaultAppSettings.diffFontFamily,
+    diffFontSize: settingValue(stored.diffFontSize, fontSizeOptions, defaultAppSettings.diffFontSize),
+    diffIndicators: diffIndicatorValue(stored.diffIndicators, defaultAppSettings.diffIndicators),
+    diffLineHeight: settingValue(stored.diffLineHeight, lineHeightOptions, defaultAppSettings.diffLineHeight),
+    diffStyle: diffStyleValue(stored.diffStyle, defaultAppSettings.diffStyle),
+    diffSyntaxTheme: settingValue(stored.diffSyntaxTheme, diffSyntaxThemeOptions, defaultAppSettings.diffSyntaxTheme),
+    expandUnchanged: booleanValue(stored.expandUnchanged, defaultAppSettings.expandUnchanged),
+    flattenEmptyDirectories: booleanValue(stored.flattenEmptyDirectories, defaultAppSettings.flattenEmptyDirectories),
+    ignoreWhitespace: booleanValue(stored.ignoreWhitespace, defaultAppSettings.ignoreWhitespace),
+    lineDiffType: settingValue(stored.lineDiffType, lineDiffOptions, defaultAppSettings.lineDiffType),
+    showBackgrounds: booleanValue(stored.showBackgrounds, defaultAppSettings.showBackgrounds),
+    showLineNumbers: booleanValue(stored.showLineNumbers, defaultAppSettings.showLineNumbers),
+    themeType: settingValue(stored.themeType, themeOptions, defaultAppSettings.themeType),
+    wrapLines: booleanValue(stored.wrapLines, defaultAppSettings.wrapLines),
+  };
+}
+
+function writeAppSettings(settings: AppSettings): void {
+  try {
+    window.localStorage.setItem(appSettingsStorageKey, JSON.stringify(settings));
+  } catch {
+    // Ignore storage failures so display controls still work in restricted contexts.
+  }
+}
+
+function readStoredObject(key: string): Record<string, unknown> | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+function settingValue<T extends string>(value: unknown, options: SettingOption<T>[], fallback: T): T {
+  return typeof value === "string" && options.some((option) => option.value === value) ? value as T : fallback;
+}
+
+function diffStyleValue(value: unknown, fallback: DiffStyle): DiffStyle {
+  return value === "unified" || value === "split" ? value : fallback;
+}
+
+function diffIndicatorValue(value: unknown, fallback: DiffIndicators): DiffIndicators {
+  return value === "bars" || value === "classic" || value === "none" ? value : fallback;
+}
+
+function booleanValue(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
 }
 
 function readInitialFilePaneWidth(): number {
