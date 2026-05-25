@@ -32,7 +32,7 @@ type CodeReviewAnnotation =
   | { kind: "hunk-action"; action: HunkActionAnnotation };
 type DiffFontFamily = string;
 type DiffFontSize = "12px" | "13px" | "14px" | "15px" | "16px";
-type DiffLineHeight = "calc(var(--diffs-font-size, 14px) * 1.8)" | "18px" | "20px" | "22px" | "24px";
+type DiffLineHeight = "18px" | "20px" | "22px" | "24px" | "25px" | "26px" | "28px";
 type SettingOption<T extends string> = { value: T; label: string; description?: string };
 
 const defaultFontFamily = 'ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
@@ -42,7 +42,7 @@ const defaultFontFamilyOption: SettingOption<DiffFontFamily> = {
   description: "ui-monospace, SF Mono, Menlo",
 };
 const defaultFontSize: DiffFontSize = "14px";
-const defaultLineHeight: DiffLineHeight = "calc(var(--diffs-font-size, 14px) * 1.8)";
+const defaultLineHeight: DiffLineHeight = "25px";
 
 const themeOptions: SettingOption<ThemeTypes>[] = [
   { value: "system", label: "Auto", description: "Match the system color mode" },
@@ -66,11 +66,13 @@ const fontSizeOptions: SettingOption<DiffFontSize>[] = [
 ];
 
 const lineHeightOptions: SettingOption<DiffLineHeight>[] = [
-  { value: defaultLineHeight, label: "1.8x", description: "Default" },
   { value: "18px", label: "18px" },
   { value: "20px", label: "20px" },
   { value: "22px", label: "22px" },
   { value: "24px", label: "24px" },
+  { value: defaultLineHeight, label: "25px", description: "Default" },
+  { value: "26px", label: "26px" },
+  { value: "28px", label: "28px" },
 ];
 
 const defaultFilePaneWidth = 360;
