@@ -47,12 +47,13 @@
       <stop offset="0" stop-color="#DCE3EE"/>
       <stop offset="1" stop-color="#9AA8BA"/>
     </linearGradient>
-    <filter id="drop" x="82" y="82" width="860" height="860" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+    <filter id="drop" x="0" y="0" width="1024" height="1024" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
       <feDropShadow dx="0" dy="22" stdDeviation="28" flood-color="#000000" flood-opacity=".26"/>
     </filter>
   </defs>
 
   <g filter="url(#drop)">
+    <g transform="translate(512 512) scale(1.08) translate(-512 -512)">
     <rect x="130" y="112" width="764" height="764" rx="172" fill="url(#body)"/>
     <rect x="130" y="112" width="764" height="764" rx="172" fill="url(#bodyAccent)"/>
     <rect x="140" y="122" width="744" height="744" rx="162" fill="none" stroke="url(#terminalBorder)" stroke-width="20"/>
@@ -98,5 +99,6 @@
     </g>
 
     <path d="M346 398c44-48 114-68 178-48" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="24" opacity=".22"/>
+    </g>
   </g>
 </svg>
