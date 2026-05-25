@@ -213,6 +213,12 @@ function installApplicationMenu(): void {
       submenu: [
         { role: "about", label: `About ${appName}` },
         { type: "separator" },
+        {
+          label: "Settings...",
+          accelerator: "Command+,",
+          click: openSettingsForFocusedWindow,
+        },
+        { type: "separator" },
         { role: "services" },
         { type: "separator" },
         { role: "hide", label: `Hide ${appName}` },
@@ -266,4 +272,9 @@ function installApplicationMenu(): void {
   ];
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+function openSettingsForFocusedWindow(): void {
+  const window = BrowserWindow.getFocusedWindow() ?? mainWindow;
+  window?.webContents.send("settings:open");
 }

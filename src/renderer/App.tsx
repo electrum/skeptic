@@ -1137,6 +1137,8 @@ function CodeViewControls({
     };
   }, [menuOpen]);
 
+  useEffect(() => window.skeptic.onOpenSettings(() => setMenuOpen(true)), []);
+
   return (
     <div className="diff-controls" aria-label="Diff display controls">
       <button className="icon-button" type="button" title={diffStyleTitle} aria-label={diffStyleTitle} onClick={() => setDiffStyle(nextDiffStyle)}>

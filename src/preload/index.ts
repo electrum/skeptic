@@ -18,6 +18,11 @@ const api: SkepticApi = {
   openCodexThreadWindow: (thread: CodexThreadSummary) => ipcRenderer.invoke("codex:threads:open", thread),
   copyText: (text: string) => ipcRenderer.invoke("clipboard:write-text", text),
   copyCodexHandoff: () => ipcRenderer.invoke("codex:copy-handoff"),
+  onOpenSettings: (callback: () => void) => {
+    const listener = () => callback();
+    ipcRenderer.on("settings:open", listener);
+    return () => ipcRenderer.removeListener("settings:open", listener);
+  },
 };
 
 contextBridge.exposeInMainWorld("skeptic", api);

@@ -123,4 +123,5 @@ export interface SkepticApi {
   openCodexThreadWindow(thread: CodexThreadSummary): Promise<void>;
   copyText(text: string): Promise<void>;
   copyCodexHandoff(): Promise<CodexHandoff>;
+  onOpenSettings(callback: () => void): () => void;
 }
