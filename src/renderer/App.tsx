@@ -32,8 +32,17 @@ type CodeReviewAnnotation =
   | { kind: "hunk-action"; action: HunkActionAnnotation };
 type DiffFontFamily = string;
 type DiffFontSize = "12px" | "13px" | "14px" | "15px" | "16px";
-type DiffLineHeight = "18px" | "20px" | "22px" | "24px";
+type DiffLineHeight = "calc(var(--diffs-font-size, 12px) * 1.8)" | "18px" | "20px" | "22px" | "24px";
 type SettingOption<T extends string> = { value: T; label: string; description?: string };
+
+const defaultFontFamily = 'ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
+const defaultFontFamilyOption: SettingOption<DiffFontFamily> = {
+  value: defaultFontFamily,
+  label: "Codex default",
+  description: "ui-monospace, SF Mono, Menlo",
+};
+const defaultFontSize: DiffFontSize = "12px";
+const defaultLineHeight: DiffLineHeight = "calc(var(--diffs-font-size, 12px) * 1.8)";
 
 const themeOptions: SettingOption<ThemeTypes>[] = [
   { value: "system", label: "Auto", description: "Match the system color mode" },
@@ -57,14 +66,13 @@ const fontSizeOptions: SettingOption<DiffFontSize>[] = [
 ];
 
 const lineHeightOptions: SettingOption<DiffLineHeight>[] = [
+  { value: defaultLineHeight, label: "1.8x", description: "Codex default" },
   { value: "18px", label: "18px" },
   { value: "20px", label: "20px" },
   { value: "22px", label: "22px" },
   { value: "24px", label: "24px" },
 ];
 
-const defaultFontFamily = '"Menlo"';
-const defaultFontFamilyOption: SettingOption<DiffFontFamily> = { value: defaultFontFamily, label: "Menlo" };
 const defaultFilePaneWidth = 360;
 const minFilePaneWidth = 260;
 const maxFilePaneWidth = 560;
@@ -93,8 +101,8 @@ function App() {
   const [themeType, setThemeType] = useState<ThemeTypes>("system");
   const [availableFontFamilies, setAvailableFontFamilies] = useState<SettingOption<DiffFontFamily>[]>([defaultFontFamilyOption]);
   const [diffFontFamily, setDiffFontFamily] = useState<DiffFontFamily>(defaultFontFamily);
-  const [diffFontSize, setDiffFontSize] = useState<DiffFontSize>("14px");
-  const [diffLineHeight, setDiffLineHeight] = useState<DiffLineHeight>("20px");
+  const [diffFontSize, setDiffFontSize] = useState<DiffFontSize>(defaultFontSize);
+  const [diffLineHeight, setDiffLineHeight] = useState<DiffLineHeight>(defaultLineHeight);
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
   const [bulkCollapsePhase, setBulkCollapsePhase] = useState<BulkCollapsePhase>("collapsing");
   const [hunkReviews, setHunkReviews] = useState<Record<string, HunkReviewState>>({});
@@ -475,11 +483,11 @@ function App() {
 
   useEffect(() => {
     if (windowMode !== "review") return;
-      installedMonospaceFontOptions()
+    installedMonospaceFontOptions()
       .then((options) => {
-        const nextOptions = options.length > 0 ? options : [defaultFontFamilyOption];
+        const nextOptions = withDefaultFontFamilyOption(options);
         setAvailableFontFamilies(nextOptions);
-        setDiffFontFamily((current) => nextOptions.some((option) => option.value === current) ? current : nextOptions[0].value);
+        setDiffFontFamily((current) => nextOptions.some((option) => option.value === current) ? current : defaultFontFamily);
       })
       .catch(() => {
         setAvailableFontFamilies([defaultFontFamilyOption]);
@@ -959,8 +967,12 @@ async function installedMonospaceFontOptions(): Promise<SettingOption<DiffFontFa
     .filter((family) => isMonospaceFontFamily(family))
     .sort((left, right) => left.localeCompare(right, undefined, { sensitivity: "base" }))
     .map((family) => ({ value: quoteFontFamily(family), label: family }));
-  if (options.some((option) => option.value === defaultFontFamily)) return options;
-  return options.length > 0 ? options : [defaultFontFamilyOption];
+  return options;
+}
+
+function withDefaultFontFamilyOption(options: SettingOption<DiffFontFamily>[]): SettingOption<DiffFontFamily>[] {
+  const withoutDuplicate = options.filter((option) => option.value !== defaultFontFamily);
+  return [defaultFontFamilyOption, ...withoutDuplicate];
 }
 
 function isMonospaceFontFamily(family: string): boolean {
