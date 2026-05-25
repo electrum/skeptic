@@ -38,7 +38,7 @@ type SettingOption<T extends string> = { value: T; label: string; description?: 
 const defaultFontFamily = 'ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const defaultFontFamilyOption: SettingOption<DiffFontFamily> = {
   value: defaultFontFamily,
-  label: "Codex default",
+  label: "System mono",
   description: "ui-monospace, SF Mono, Menlo",
 };
 const defaultFontSize: DiffFontSize = "12px";
@@ -66,7 +66,7 @@ const fontSizeOptions: SettingOption<DiffFontSize>[] = [
 ];
 
 const lineHeightOptions: SettingOption<DiffLineHeight>[] = [
-  { value: defaultLineHeight, label: "1.8x", description: "Codex default" },
+  { value: defaultLineHeight, label: "1.8x", description: "Default" },
   { value: "18px", label: "18px" },
   { value: "20px", label: "20px" },
   { value: "22px", label: "22px" },
