@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Skeptic app icon</title>
+  <desc id="desc">A modern code review icon with a lens over an interleaved unified diff.</desc>
+  <defs>
+    <linearGradient id="body" x1="170" x2="854" y1="132" y2="892" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#25314A"/>
+      <stop offset="1" stop-color="#101827"/>
+    </linearGradient>
+    <linearGradient id="bodyAccent" x1="242" x2="814" y1="140" y2="820" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3D4D69" stop-opacity=".34"/>
+      <stop offset=".48" stop-color="#1C2A42" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#0C1220" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="terminalBorder" x1="178" x2="846" y1="148" y2="864" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#DDE3EB"/>
+      <stop offset=".18" stop-color="#9DA7B4"/>
+      <stop offset=".54" stop-color="#586171"/>
+      <stop offset=".78" stop-color="#252B34"/>
+      <stop offset="1" stop-color="#737B86"/>
+    </linearGradient>
+    <linearGradient id="terminalBorderHighlight" x1="206" x2="760" y1="146" y2="612" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".7"/>
+      <stop offset=".42" stop-color="#D5DAE2" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="removed" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#E45561"/>
+      <stop offset="1" stop-color="#B13D49"/>
+    </linearGradient>
+    <linearGradient id="added" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#36C576"/>
+      <stop offset="1" stop-color="#22965B"/>
+    </linearGradient>
+    <linearGradient id="neutral" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#7C8BA0"/>
+      <stop offset="1" stop-color="#56667B"/>
+    </linearGradient>
+    <linearGradient id="lensRing" x1="330" x2="642" y1="304" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F3F6FA"/>
+      <stop offset="1" stop-color="#BFC9D8"/>
+    </linearGradient>
+    <linearGradient id="lensGlass" x1="348" x2="612" y1="334" y2="610" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8FB9E8" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#20324D" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="628" x2="792" y1="642" y2="814" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#DCE3EE"/>
+      <stop offset="1" stop-color="#9AA8BA"/>
+    </linearGradient>
+    <filter id="drop" x="82" y="82" width="860" height="860" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="22" stdDeviation="28" flood-color="#000000" flood-opacity=".26"/>
+    </filter>
+  </defs>
+
+  <g filter="url(#drop)">
+    <rect x="130" y="112" width="764" height="764" rx="172" fill="url(#body)"/>
+    <rect x="130" y="112" width="764" height="764" rx="172" fill="url(#bodyAccent)"/>
+    <rect x="140" y="122" width="744" height="744" rx="162" fill="none" stroke="url(#terminalBorder)" stroke-width="20"/>
+    <path d="M162 414V292c0-87 61-148 148-148h404c56 0 102 25 128 68" fill="none" stroke="url(#terminalBorderHighlight)" stroke-linecap="round" stroke-width="12"/>
+
+    <g opacity=".72">
+      <rect x="246" y="214" width="208" height="28" rx="10" fill="url(#neutral)"/>
+      <rect x="512" y="214" width="160" height="28" rx="10" fill="url(#neutral)" opacity=".58"/>
+      <rect x="246" y="274" width="452" height="30" rx="11" fill="url(#neutral)" opacity=".62"/>
+      <rect x="246" y="692" width="316" height="31" rx="11" fill="url(#neutral)" opacity=".62"/>
+      <rect x="246" y="752" width="468" height="31" rx="11" fill="url(#neutral)" opacity=".50"/>
+    </g>
+
+    <rect x="246" y="362" width="424" height="48" rx="14" fill="url(#removed)"/>
+    <rect x="246" y="432" width="478" height="48" rx="14" fill="url(#added)"/>
+    <rect x="246" y="502" width="408" height="48" rx="14" fill="url(#removed)"/>
+    <rect x="246" y="572" width="502" height="48" rx="14" fill="url(#added)"/>
+
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="38" font-weight="900">
+      <text x="282" y="397" fill="#FFE8EA">-</text>
+      <text x="278" y="467" fill="#E9FFF3">+</text>
+      <text x="282" y="537" fill="#FFE8EA">-</text>
+      <text x="278" y="607" fill="#E9FFF3">+</text>
+    </g>
+
+    <rect x="642" y="618" width="76" height="228" rx="34" fill="url(#handle)" transform="rotate(-42 680 732)"/>
+    <circle cx="458" cy="478" r="204" fill="url(#lensRing)"/>
+    <circle cx="458" cy="478" r="156" fill="#172235"/>
+    <circle cx="458" cy="478" r="156" fill="url(#lensGlass)"/>
+
+    <clipPath id="lensClip">
+      <circle cx="458" cy="478" r="140"/>
+    </clipPath>
+    <g clip-path="url(#lensClip)">
+      <rect x="316" y="370" width="294" height="46" rx="13" fill="url(#removed)"/>
+      <rect x="316" y="442" width="316" height="46" rx="13" fill="url(#added)"/>
+      <rect x="316" y="514" width="286" height="46" rx="13" fill="url(#removed)"/>
+      <rect x="316" y="586" width="306" height="46" rx="13" fill="url(#added)"/>
+      <path d="M354 394h26" stroke="#FFE8EA" stroke-linecap="round" stroke-width="10"/>
+      <path d="M366 459v24m-12-12h24" stroke="#E9FFF3" stroke-linecap="round" stroke-width="10"/>
+      <path d="M354 538h26" stroke="#FFE8EA" stroke-linecap="round" stroke-width="10"/>
+      <path d="M366 603v24m-12-12h24" stroke="#E9FFF3" stroke-linecap="round" stroke-width="10"/>
+    </g>
+
+    <path d="M346 398c44-48 114-68 178-48" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="24" opacity=".22"/>
+  </g>
+</svg>

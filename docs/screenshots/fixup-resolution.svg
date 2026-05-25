@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
-  <title id="title">Nitpick fixup resolution mockup</title>
+  <title id="title">Skeptic fixup resolution mockup</title>
   <desc id="desc">A review queue that links open comments to detected fixup commits and allows manual resolution after review.</desc>
   <defs>
     <style>
@@ -35,7 +35,7 @@
   <rect x="38" y="32" width="1364" height="832" rx="12" class="window"/>
   <rect x="38" y="32" width="1364" height="52" rx="12" class="bar"/>
   <rect x="38" y="66" width="1364" height="18" class="bar"/>
-  <text x="72" y="64" class="text small white">nitpick - Fixup review queue</text>
+  <text x="72" y="64" class="text small white">skeptic - Fixup review queue</text>
   <rect x="1148" y="46" width="210" height="24" rx="12" fill="#3d4650"/>
   <text x="1174" y="63" class="text tiny white">3 fixups awaiting review</text>
 
@@ -67,13 +67,13 @@
   <rect x="544" y="206" width="320" height="116" rx="8" class="green"/>
   <text x="566" y="234" class="text small green-text">fixup! Split coordinator state</text>
   <text x="566" y="260" class="text small">1a2b3c4 Restore idempotency guard</text>
-  <text x="566" y="282" class="text tiny muted">Nitpick-Comment-Ids: np_014</text>
+  <text x="566" y="282" class="text tiny muted">Skeptic-Comment-Ids: np_014</text>
   <text x="566" y="304" class="text tiny muted">Status: selected for review</text>
 
   <rect x="544" y="342" width="320" height="116" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
   <text x="566" y="370" class="text small amber-text">fixup! Split coordinator state</text>
   <text x="566" y="396" class="text small">7d9e223 Add cancellation coverage</text>
-  <text x="566" y="418" class="text tiny muted">Nitpick-Comment-Ids: np_015</text>
+  <text x="566" y="418" class="text tiny muted">Skeptic-Comment-Ids: np_015</text>
   <text x="566" y="440" class="text tiny muted">Status: not reviewed</text>
 
   <rect x="544" y="478" width="320" height="116" rx="8" fill="#ffffff" stroke="#e1dbd1"/>

@@ -1,4 +1,4 @@
-# Nitpick Product Spec
+# Skeptic Product Spec
 
 This document describes the product behavior behind the user-facing README.
 
@@ -8,7 +8,7 @@ GitHub's review flow is centered around an entire pull request. That works for
 many teams, but it is the wrong shape when the unit of review is an individual
 commit in a branch stack.
 
-Nitpick is built around a few review habits:
+Skeptic is built around a few review habits:
 
 - Review happens one commit at a time.
 - A branch is reviewed as `base..HEAD`.
@@ -19,19 +19,19 @@ Nitpick is built around a few review habits:
 
 ## Core Workflow
 
-1. Launch Nitpick from a worktree.
+1. Launch Skeptic from a worktree.
 2. Select a base ref, usually the upstream branch.
 3. Review each commit in `base..HEAD`.
 4. Mark files as reviewed inside each commit.
 5. Add line or range comments while reading the diff.
 6. Send selected comments to Codex as a structured review bundle.
 7. Ask Codex to create linked `fixup!` commits.
-8. Review those fixup commits in Nitpick.
+8. Review those fixup commits in Skeptic.
 9. Manually mark comments resolved after the fix is reviewed.
 
 ## Review Model
 
-Nitpick tracks local review state separately from Git. State lives in the
+Skeptic tracks local review state separately from Git. State lives in the
 user's application data directory, keyed by repository, worktree, base ref, and
 review session. Normal use does not require checked-in metadata files.
 
@@ -43,6 +43,7 @@ State includes:
 - Commit SHA and patch-id.
 - Commit reviewed status.
 - Per-file reviewed status.
+- Per-hunk accepted status.
 - Inline comments and ranges.
 - Comment lifecycle state.
 - Links from comments to fixup commits.
@@ -66,26 +67,39 @@ rewritten:
 - Selected text.
 - A few context lines before and after the selection.
 
-When a branch is rewritten, Nitpick suggests carry-forward mappings using
+When a branch is rewritten, Skeptic suggests carry-forward mappings using
 patch-id and context matching. The user confirms those mappings before old
 review state is applied to new commits.
 
 This is similar in spirit to GitHub's pull request review comments. GitHub now
 prefers `line`, `side`, `start_line`, and `start_side` for review comments,
 while also storing original line, commit, position, and hunk metadata so changed
-comments can survive as outdated conversations. Nitpick needs a local version
+comments can survive as outdated conversations. Skeptic needs a local version
 of that idea because it reviews rewritten commit stacks, not server-side PRs.
 
 ## Codex Handoff
 
-Nitpick sends selected review comments to Codex without leaving the review
+Skeptic sends selected review comments to Codex without leaving the review
 workspace. The UI shows the selected Codex thread title next to the handoff
 controls, so the reviewer can confirm where comments will be sent before
 posting.
 
-When Codex finishes a fix, Nitpick links the resulting `fixup!` commit back to
+When Codex finishes a fix, Skeptic links the resulting `fixup!` commit back to
 the original comment. The reviewer can inspect that fixup in the same
 commit-by-commit workflow before marking the comment resolved.
+
+## Hunk Review Actions
+
+Accept and Reject are review workflow actions, not patch-application commands.
+
+Accept records that the reviewer has accepted that hunk. This is local review
+state for working through long files, like checking off a small section of the
+diff. It does not modify the displayed patch and it is not sent to Codex.
+
+Reject creates a normal draft review comment anchored to the hunk with the body
+`Remove this change.` That comment is included in the Codex handoff like any
+other review comment, so Codex receives rejection feedback in the same
+structured path as line and range comments.
 
 ## Fixup And Resolution Workflow
 
@@ -94,26 +108,26 @@ reviewer decides whether the issue is resolved.
 
 Default flow:
 
-1. Reviewer writes a Nitpick comment.
+1. Reviewer writes a Skeptic comment.
 2. Reviewer sends the comment to Codex.
 3. Codex creates a `fixup!` commit.
 4. The fixup commit includes a trailer linking it to the comment.
-5. Nitpick detects the fixup commit.
+5. Skeptic detects the fixup commit.
 6. Reviewer reviews the fixup diff.
 7. Reviewer manually marks the comment resolved.
 
 Recommended trailer:
 
 ```text
-Nitpick-Comment-Ids: np_001
+Skeptic-Comment-Ids: np_001
 ```
 
 The default is one fixup commit per comment, because that gives the cleanest
-traceability. Nitpick also supports one fixup for multiple comments, and
+traceability. Skeptic also supports one fixup for multiple comments, and
 multiple fixups for one comment.
 
 Autosquash and rebase can rewrite commit messages. For that reason, the local
-Nitpick state database is the source of truth. Commit trailers are a discovery
+Skeptic state database is the source of truth. Commit trailers are a discovery
 and linking mechanism, not the only persistent record.
 
 ## Comment States
@@ -130,7 +144,7 @@ Comment lifecycle:
 
 ## UI Principles
 
-Nitpick feels like a workbench, not a PR landing page.
+Skeptic feels like a workbench, not a PR landing page.
 
 - The commit list is always visible.
 - The selected commit's file tree is always visible.
@@ -148,7 +162,7 @@ UI building blocks:
 
 ## Local App
 
-Nitpick launches from a Git worktree and opens an independent desktop review
+Skeptic launches from a Git worktree and opens an independent desktop review
 window for that worktree. Multiple worktrees can be reviewed at the same time,
 with separate windows and separate review state.
 
@@ -160,7 +174,7 @@ The local app owns the review workspace:
 - Clipboard export keeps the review bundle portable.
 - The internal model stays independent of GitHub's PR-centric review model.
 
-Nitpick keeps a few invariants so review history survives normal branch work:
+Skeptic keeps a few invariants so review history survives normal branch work:
 
 - Review identity is not based on commit SHA alone.
 - Comment anchors include both diff position and surrounding context.
@@ -169,26 +183,26 @@ Nitpick keeps a few invariants so review history survives normal branch work:
 
 ## GitHub Sync
 
-GitHub sync translates Nitpick's local commit-stack review model into GitHub's
+GitHub sync translates Skeptic's local commit-stack review model into GitHub's
 pull request review model when a branch also has a PR.
 
-Nitpick can:
+Skeptic can:
 
-- Publish Nitpick comments as GitHub pull request review comments.
+- Publish Skeptic comments as GitHub pull request review comments.
 - Import GitHub review comment state.
 - Mark local comments as linked to GitHub comment ids.
 - Preserve local commit-stack review even when GitHub shows a PR-wide diff.
 
 GitHub's current pull request review comment API uses `line`, `side`,
 `start_line`, and `start_side` for line anchoring, while response data includes
-original location and hunk metadata. Nitpick stores equivalent local data, so
+original location and hunk metadata. Skeptic stores equivalent local data, so
 sync is a translation layer rather than a rewrite of the review model.
 
 ## Remote PR Review
 
-When reviewing commits from a remote pull request, Nitpick preserves file-level
+When reviewing commits from a remote pull request, Skeptic preserves file-level
 and commit-level reviewed state across new pushes. If a reviewed commit changes,
-Nitpick keeps the prior review state visible and shows what changed since that
+Skeptic keeps the prior review state visible and shows what changed since that
 review, so the reviewer can inspect the new delta before marking it reviewed
 again.
 

@@ -1,6 +1,6 @@
-# Nitpick Implementation Plan
+# Skeptic Implementation Plan
 
-This document is the build plan for Nitpick. The README describes the product
+This document is the build plan for Skeptic. The README describes the product
 as it should feel to use; this document describes how to implement it without
 closing off important future options.
 
@@ -25,19 +25,19 @@ closing off important future options.
 
 ## Architecture
 
-Use a local app split into three parts:
+Use a local Electron app split into three parts:
 
-- **Launcher CLI**: runs from a Git worktree, resolves repo metadata, starts or
-  connects to the local backend, and opens a review window.
-- **Local backend**: owns Git commands, review state, Codex app-server calls,
-  filesystem access, and import/export.
-- **Desktop/web UI**: renders commit navigation, file tree, diffs, comments,
-  and fixup review state.
+- **Launcher/window entry**: runs from a Git worktree, resolves repo metadata,
+  starts the Electron app, and opens a review window for that worktree.
+- **Electron main process**: owns Git commands, review state, Codex app-server
+  calls, filesystem access, import/export, and typed IPC handlers.
+- **React renderer**: renders commit navigation, file tree, diffs, comments,
+  and fixup review state through the preload API.
 
-Keep the shell choice isolated. Tauri and Electron are both viable, but the
-core backend, state schema, and UI component model should not depend on either
-one. The first implementation can use the fastest shell, but shell-specific
-code should sit behind a small window/launcher adapter.
+Use Electron as the first desktop shell. This matches the app's web-heavy UI,
+lets the desktop wrapper host the same local review surface used in browser
+development, and keeps the option open for native helper binaries behind the
+UI. Shell-specific code should stay behind a small window/launcher adapter.
 
 ## Repository And Session Discovery
 
@@ -70,6 +70,7 @@ Minimum tables:
   order index, reviewed state.
 - `files`: commit id, path, old path, status, additions, deletions, reviewed
   state.
+- `hunk_reviews`: session id, commit sha, file path, hunk index, accepted state.
 - `comments`: stable local id, session id, commit id, file id, anchor fields,
   body, severity, lifecycle state.
 - `comment_context`: comment id, selected text, hunk header, before/after
@@ -91,7 +92,7 @@ Preferred renderer candidates are:
 - `@pierre/diffs` / diffs.com for unified and split diff display.
 - `@pierre/trees` / trees.software for file-tree navigation.
 
-Backend API endpoints should expose structured data:
+Main-process APIs should expose structured data:
 
 - `GET /api/session`: current repo, base, head, session summary.
 - `GET /api/commits`: ordered commit list with review status and comment counts.
@@ -99,14 +100,19 @@ Backend API endpoints should expose structured data:
 - `GET /api/commits/:sha/diff`: patch text plus parsed file/hunk metadata.
 - `PATCH /api/commits/:sha/reviewed`: update commit reviewed state.
 - `PATCH /api/commits/:sha/files/:path/reviewed`: update file reviewed state.
+- `PATCH /api/commits/:sha/files/:path/hunks/:index/accepted`: update local
+  accepted state for a hunk.
 - `POST /api/comments`: create an inline or range comment.
 - `PATCH /api/comments/:id`: edit body, severity, or lifecycle state.
 - `POST /api/comments/:id/resolve`: manually resolve after fix review.
 - `GET /api/fixups`: detected fixup commits and linked comments.
 - `POST /api/codex/handoff`: send selected comments to Codex or create export.
 
-Do not make UI components parse raw Git output directly. The backend should own
-Git parsing and expose stable JSON.
+Do not make UI components parse raw Git output directly. The Electron main
+process should own Git parsing and expose stable JSON through typed IPC. If a
+local HTTP API is added later for browser development or integrations, it
+should wrap the same application services rather than becoming a separate
+source of truth.
 
 ## Comment Anchoring
 
@@ -153,7 +159,7 @@ Handoff:
 
 1. Build a compact XML payload with session, commit, file, anchor, comment, and
    requested action metadata.
-2. Include stable Nitpick comment ids in every requested action.
+2. Include stable Skeptic comment ids in every requested action.
 3. Call `turn/start` with a text input containing the review bundle.
 4. Persist the destination thread id, displayed thread title, request payload,
    and returned turn id.
@@ -170,7 +176,7 @@ Example JSON-RPC shape:
     "input": [
       {
         "type": "text",
-        "text": "Please address this Nitpick review bundle...",
+        "text": "Please address this Skeptic review bundle...",
         "text_elements": []
       }
     ],
@@ -182,26 +188,26 @@ Example JSON-RPC shape:
 Example review bundle:
 
 ```xml
-<nitpick-review version="1">
+<skeptic-review version="1">
   <session id="rev_2026_05_22_001" repo="/path/to/repo" worktree="/path/to/worktree" base="origin/main" head="HEAD" />
   <commit id="c_001" sha="8f4c2a1" patch-id="1b7a..." subject="Normalize retry handling">
     <comment id="np_001" file="src/retry.ts" side="new" start-line="42" end-line="44" severity="major">
       <anchor hunk="@@ -35,13 +35,16 @@" />
       <message>This changes retry behavior for non-idempotent requests. Please preserve the previous guard or explain why it is safe.</message>
-      <requested-action>Create a fixup commit for this comment and include a Nitpick-Comment-Ids trailer.</requested-action>
+      <requested-action>Create a fixup commit for this comment and include a Skeptic-Comment-Ids trailer.</requested-action>
     </comment>
   </commit>
-</nitpick-review>
+</skeptic-review>
 ```
 
 The XML format is intentionally small and focused on commit-stack review. It is
-inspired by `wong2/diffx`, with Nitpick-specific fields for commits, file
+inspired by `wong2/diffx`, with Skeptic-specific fields for commits, file
 ranges, comment state, and Codex actions.
 
 Prompt Codex to create `fixup!` commits and include a trailer:
 
 ```text
-Nitpick-Comment-Ids: np_001
+Skeptic-Comment-Ids: np_001
 ```
 
 Treat app-server as experimental. Generate protocol bindings during development
@@ -216,7 +222,7 @@ original reviewed stack or that appear after the review handoff.
 Linking signals:
 
 - `fixup!` subject targeting a reviewed commit subject.
-- `Nitpick-Comment-Ids` trailer.
+- `Skeptic-Comment-Ids` trailer.
 - Changed files overlapping the original comment anchor.
 - Patch context matching the original comment location.
 - Codex handoff history linking comment ids to a turn.
@@ -249,6 +255,8 @@ Core interactions:
 - Keyboard navigation between commits, files, hunks, and comments.
 - Mark current file reviewed.
 - Mark current commit reviewed when all files are reviewed.
+- Accept a hunk to record local review progress without changing the diff.
+- Reject a hunk by creating a draft `Remove this change.` comment for Codex.
 - Add comment on a line or selected range.
 - Send selected comments, all comments in a commit, or all open comments to
   Codex.
@@ -266,7 +274,7 @@ Unit tests:
 - Re-anchoring exact matches, context matches, ambiguous matches, and failures.
 - Comment lifecycle state transitions.
 - Codex XML payload generation.
-- Trailer parsing for `Nitpick-Comment-Ids`.
+- Trailer parsing for `Skeptic-Comment-Ids`.
 
 Integration tests:
 
@@ -310,8 +318,13 @@ Manual acceptance scenarios:
 
 ## Open Decisions
 
-- App shell: Tauri + CLI or Electron + CLI.
-- Backend language: Rust, TypeScript, or a hybrid matching the shell choice.
+- Runtime shape: Electron + TypeScript for the app shell, main-process
+  services, preload bridge, and renderer.
+- Git integration: use `simple-git` for common operations, with direct `git`
+  subprocess calls where Git's native output or plumbing commands are the
+  durable interface.
+- Native dependencies: use `better-sqlite3` for local state, rebuilt against
+  Electron during development and packaging.
 - Exact XML schema name and versioning policy.
 - Whether to expose a local HTTP API, IPC-only API, or both.
 - How much GitHub sync belongs in the first public milestone.
@@ -321,7 +334,7 @@ comment anchors, or Codex payload semantics.
 
 ## Future: Remote PR Change Tracking
 
-When Nitpick reviews commits from a remote PR, it should preserve file-level
+When Skeptic reviews commits from a remote PR, it should preserve file-level
 and commit-level review state across new pushes even when commit SHAs change.
 That flow needs more than the local carry-forward mapping used for amended
 commits:

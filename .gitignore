@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+dist-electron/
+release/
+node_modules/
+.skeptic-state/

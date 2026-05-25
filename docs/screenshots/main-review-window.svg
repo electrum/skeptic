@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
-  <title id="title">Nitpick commit review workspace mockup</title>
+  <title id="title">Skeptic commit review workspace mockup</title>
   <desc id="desc">A desktop code review interface with commit stack, file tree, diff, reviewed status, and inline comment.</desc>
   <defs>
     <style>
@@ -42,7 +42,7 @@
   <circle cx="64" cy="54" r="6" fill="#f46b5d"/>
   <circle cx="84" cy="54" r="6" fill="#f3bd4f"/>
   <circle cx="104" cy="54" r="6" fill="#57c46f"/>
-  <text x="130" y="60" class="text small white">nitpick - /Users/dphillips/src/airlift - review origin/main..HEAD</text>
+  <text x="130" y="60" class="text small white">skeptic - /Users/dphillips/src/airlift - review origin/main..HEAD</text>
   <text x="846" y="59" class="text tiny white">Codex: Build local code review app</text>
   <rect x="1118" y="42" width="102" height="24" rx="12" fill="#3d4650"/>
   <text x="1138" y="59" class="text tiny white">7 comments</text>

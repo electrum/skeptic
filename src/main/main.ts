@@ -1,0 +1,269 @@
+import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage } from "electron";
+import path from "node:path";
+import { GitService } from "./services/GitService.js";
+import { ReviewStore } from "./services/ReviewStore.js";
+import { ReviewApp } from "./services/ReviewApp.js";
+import { CodexService } from "./services/CodexService.js";
+import type { CodexThreadSummary, CreateCommentInput, DiffOptions, SkepticWindowMode } from "../shared/types.js";
+import type { IpcMainInvokeEvent, MenuItemConstructorOptions } from "electron";
+
+let mainWindow: BrowserWindow | null = null;
+let reviewStore: ReviewStore;
+let defaultBaseRef: string | null = null;
+let isQuitting = false;
+const codexService = new CodexService();
+const windowReviewApps = new Map<number, ReviewApp>();
+const windowCodexThreads = new Map<number, CodexThreadSummary>();
+const windowModes = new Map<number, SkepticWindowMode>();
+const appName = "Skeptic";
+const reviewWindowMinWidth = 1640;
+const reviewWindowMinHeight = 720;
+
+app.setName(appName);
+
+function parseArgs(argv: string[]): { worktree: string; baseRef: string | null } {
+  const options = { worktree: process.cwd(), baseRef: null as string | null };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === "--base") {
+      options.baseRef = argv[index + 1] ?? null;
+      index += 1;
+    } else if (!arg.startsWith("--")) {
+      options.worktree = path.resolve(arg);
+    }
+  }
+  return options;
+}
+
+function registerIpc(): void {
+  ipcMain.handle("window:mode", (event) => windowModes.get(event.sender.id) ?? "review");
+  ipcMain.handle("session:get", (event) => reviewAppFor(event).getSession(windowCodexThreads.get(event.sender.id) ?? null));
+  ipcMain.handle("commits:list", (event) => reviewAppFor(event).getCommits());
+  ipcMain.handle("commits:get", (event, sha: string) => reviewAppFor(event).getCommit(sha));
+  ipcMain.handle("diff:get", (event, sha: string, filePath: string | null, options?: DiffOptions) => reviewAppFor(event).getDiff(sha, filePath, options));
+  ipcMain.handle("reviews:commit", (event, input: { sha: string; patchId: string; reviewed: boolean }) => {
+    reviewAppFor(event).setCommitReviewed(input.sha, input.patchId, input.reviewed);
+  });
+  ipcMain.handle("reviews:file", (event, input: { sha: string; path: string; reviewed: boolean }) => {
+    reviewAppFor(event).setFileReviewed(input.sha, input.path, input.reviewed);
+  });
+  ipcMain.handle("reviews:hunk", (event, input: { sha: string; path: string; hunkIndex: number; accepted: boolean }) => {
+    reviewAppFor(event).setHunkAccepted(input.sha, input.path, input.hunkIndex, input.accepted);
+  });
+  ipcMain.handle("comments:create", (event, input: CreateCommentInput) => reviewAppFor(event).createComment(input));
+  ipcMain.handle("codex:threads:list", () => codexService.listThreads());
+  ipcMain.handle("codex:threads:open", async (event, thread: CodexThreadSummary) => {
+    await createReviewWindow(thread);
+    if (windowModes.get(event.sender.id) === "picker") {
+      BrowserWindow.fromWebContents(event.sender)?.close();
+    }
+  });
+  ipcMain.handle("clipboard:write-text", (_event, text: string) => {
+    clipboard.writeText(text);
+  });
+  ipcMain.handle("codex:copy-handoff", (event) => {
+    const handoff = reviewAppFor(event).codexHandoff();
+    clipboard.writeText(handoff.payload);
+    return handoff;
+  });
+}
+
+async function createReviewWindow(codexThread: CodexThreadSummary): Promise<void> {
+  const git = await GitService.create(codexThread.cwd);
+  const reviewApp = await ReviewApp.create(git, reviewStore, defaultBaseRef);
+  const window = new BrowserWindow({
+    width: reviewWindowMinWidth,
+    height: 900,
+    minWidth: reviewWindowMinWidth,
+    minHeight: reviewWindowMinHeight,
+    title: appName,
+    backgroundColor: "#0a0a0a",
+    titleBarStyle: "hiddenInset",
+    trafficLightPosition: { x: 18, y: 19 },
+    webPreferences: {
+      preload: path.join(__dirname, "../preload/index.js"),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  });
+  window.setMinimumSize(reviewWindowMinWidth, reviewWindowMinHeight);
+  enforceMinimumWindowSize(window, reviewWindowMinWidth, reviewWindowMinHeight);
+  windowReviewApps.set(window.webContents.id, reviewApp);
+  windowCodexThreads.set(window.webContents.id, codexThread);
+  await loadWindow(window, "review");
+}
+
+async function createPickerWindow(): Promise<void> {
+  const window = new BrowserWindow({
+    width: 760,
+    height: 620,
+    minWidth: 620,
+    minHeight: 480,
+    title: appName,
+    backgroundColor: "#0a0a0a",
+    titleBarStyle: "hiddenInset",
+    trafficLightPosition: { x: 18, y: 19 },
+    webPreferences: {
+      preload: path.join(__dirname, "../preload/index.js"),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  });
+  await loadWindow(window, "picker");
+}
+
+function enforceMinimumWindowSize(window: BrowserWindow, minWidth: number, minHeight: number): void {
+  const clampWindowSize = () => {
+    const [width, height] = window.getSize();
+    if (width >= minWidth && height >= minHeight) return;
+    window.setSize(Math.max(width, minWidth), Math.max(height, minHeight));
+  };
+
+  window.on("will-resize", (event, bounds) => {
+    const nextBounds = { ...bounds };
+    if (bounds.width < minWidth) nextBounds.width = minWidth;
+    if (bounds.height < minHeight) nextBounds.height = minHeight;
+    if (nextBounds.width === bounds.width && nextBounds.height === bounds.height) return;
+    event.preventDefault();
+    window.setBounds(nextBounds);
+  });
+  window.on("resize", clampWindowSize);
+  window.once("ready-to-show", clampWindowSize);
+  setTimeout(clampWindowSize, 0);
+}
+
+async function loadWindow(window: BrowserWindow, mode: SkepticWindowMode): Promise<void> {
+  mainWindow = window;
+  const webContentsId = window.webContents.id;
+  windowModes.set(webContentsId, mode);
+  window.on("closed", () => {
+    windowReviewApps.delete(webContentsId);
+    windowCodexThreads.delete(webContentsId);
+    windowModes.delete(webContentsId);
+    if (mainWindow === window) mainWindow = null;
+    if (mode === "review" && !isQuitting && noReviewWindowsOpen()) {
+      queueMicrotask(() => {
+        if (!isQuitting && noReviewWindowsOpen() && BrowserWindow.getAllWindows().length === 0) {
+          createPickerWindow().catch((error: unknown) => console.error(error));
+        }
+      });
+    }
+  });
+  const devServerUrl = process.env.VITE_DEV_SERVER_URL;
+  if (devServerUrl) {
+    await window.loadURL(devServerUrl);
+  } else {
+    await window.loadFile(path.join(__dirname, "../../dist/index.html"));
+  }
+}
+
+app.whenReady().then(async () => {
+  app.setName(appName);
+  installApplicationMenu();
+  app.setAboutPanelOptions({
+    applicationName: appName,
+    applicationVersion: app.getVersion(),
+    iconPath: path.join(app.getAppPath(), "build/icon.png"),
+  });
+  setDockIcon();
+  const options = parseArgs(process.argv.slice(2));
+  defaultBaseRef = options.baseRef;
+  const statePath = path.join(app.getPath("userData"), "skeptic.sqlite");
+  reviewStore = new ReviewStore(statePath);
+  registerIpc();
+  await createPickerWindow();
+});
+
+app.on("window-all-closed", () => {
+  if (isQuitting) app.quit();
+});
+
+app.on("before-quit", () => {
+  isQuitting = true;
+});
+
+function noReviewWindowsOpen(): boolean {
+  for (const mode of windowModes.values()) {
+    if (mode === "review") return false;
+  }
+  return true;
+}
+
+function setDockIcon(): void {
+  if (!app.dock) return;
+
+  const icon = nativeImage.createFromPath(path.join(app.getAppPath(), "build/icon.png"));
+  if (!icon.isEmpty()) app.dock.setIcon(icon);
+}
+
+function reviewAppFor(event: IpcMainInvokeEvent): ReviewApp {
+  const reviewApp = windowReviewApps.get(event.sender.id);
+  if (!reviewApp) {
+    throw new Error("No review session is associated with this window.");
+  }
+  return reviewApp;
+}
+
+function installApplicationMenu(): void {
+  const template: MenuItemConstructorOptions[] = [
+    {
+      label: appName,
+      submenu: [
+        { role: "about", label: `About ${appName}` },
+        { type: "separator" },
+        { role: "services" },
+        { type: "separator" },
+        { role: "hide", label: `Hide ${appName}` },
+        { role: "hideOthers" },
+        { role: "unhide" },
+        { type: "separator" },
+        { role: "quit", label: `Quit ${appName}` },
+      ],
+    },
+    {
+      label: "File",
+      submenu: [{ role: "close" }],
+    },
+    {
+      label: "Edit",
+      submenu: [
+        { role: "undo" },
+        { role: "redo" },
+        { type: "separator" },
+        { role: "cut" },
+        { role: "copy" },
+        { role: "paste" },
+        { role: "pasteAndMatchStyle" },
+        { role: "delete" },
+        { role: "selectAll" },
+      ],
+    },
+    {
+      label: "View",
+      submenu: [
+        { role: "reload" },
+        { role: "forceReload" },
+        { role: "toggleDevTools" },
+        { type: "separator" },
+        { role: "resetZoom" },
+        { role: "zoomIn" },
+        { role: "zoomOut" },
+        { type: "separator" },
+        { role: "togglefullscreen" },
+      ],
+    },
+    {
+      label: "Window",
+      submenu: [
+        { role: "minimize" },
+        { role: "zoom" },
+        { type: "separator" },
+        { role: "front" },
+      ],
+    },
+  ];
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
