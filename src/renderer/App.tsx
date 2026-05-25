@@ -1,7 +1,7 @@
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type SVGProps, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
-import { processFile, type CodeViewLineSelection, type DiffIndicators, type FileDiffMetadata, type Hunk } from "@pierre/diffs";
+import { processFile, type CodeViewLineSelection, type DiffIndicators, type DiffsThemeNames, type FileDiffMetadata, type Hunk } from "@pierre/diffs";
 import { CodeView, type CodeViewHandle, type CodeViewItem, type DiffLineAnnotation, type LineDiffTypes, type ThemeTypes } from "@pierre/diffs/react";
 import { FileTree, useFileTree, useFileTreeSelection } from "@pierre/trees/react";
 import type { GitStatusEntry } from "@pierre/trees";
@@ -33,6 +33,7 @@ type CodeReviewAnnotation =
 type DiffFontFamily = string;
 type DiffFontSize = "12px" | "13px" | "14px" | "15px" | "16px";
 type DiffLineHeight = "18px" | "20px" | "22px" | "24px" | "25px" | "26px" | "28px";
+type DiffSyntaxThemePair = { dark: DiffsThemeNames; light: DiffsThemeNames };
 type SettingOption<T extends string> = { value: T; label: string; description?: string };
 
 const defaultFontFamily = 'ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
@@ -46,8 +47,46 @@ const defaultLineHeight: DiffLineHeight = "25px";
 
 const themeOptions: SettingOption<ThemeTypes>[] = [
   { value: "system", label: "Auto", description: "Match the system color mode" },
-  { value: "light", label: "Light", description: "Use the light Pierre theme" },
-  { value: "dark", label: "Dark", description: "Use the dark Pierre theme" },
+  { value: "light", label: "Light", description: "Use the light interface" },
+  { value: "dark", label: "Dark", description: "Use the dark interface" },
+];
+
+const diffSyntaxThemes = {
+  pierre: { dark: "pierre-dark", light: "pierre-light" },
+  "pierre-soft": { dark: "pierre-dark-soft", light: "pierre-light-soft" },
+  github: { dark: "github-dark", light: "github-light" },
+  "github-default": { dark: "github-dark-default", light: "github-light-default" },
+  "github-high-contrast": { dark: "github-dark-high-contrast", light: "github-light-high-contrast" },
+  "vs-code": { dark: "dark-plus", light: "light-plus" },
+  one: { dark: "one-dark-pro", light: "one-light" },
+  catppuccin: { dark: "catppuccin-mocha", light: "catppuccin-latte" },
+  "gruvbox-soft": { dark: "gruvbox-dark-soft", light: "gruvbox-light-soft" },
+  solarized: { dark: "solarized-dark", light: "solarized-light" },
+  vitesse: { dark: "vitesse-dark", light: "vitesse-light" },
+  "rose-pine": { dark: "rose-pine-moon", light: "rose-pine-dawn" },
+  ayu: { dark: "ayu-dark", light: "ayu-light" },
+  everforest: { dark: "everforest-dark", light: "everforest-light" },
+  kanagawa: { dark: "kanagawa-wave", light: "kanagawa-lotus" },
+} satisfies Record<string, DiffSyntaxThemePair>;
+
+type DiffSyntaxTheme = keyof typeof diffSyntaxThemes;
+
+const diffSyntaxThemeOptions: SettingOption<DiffSyntaxTheme>[] = [
+  { value: "pierre", label: "Pierre" },
+  { value: "pierre-soft", label: "Pierre Soft" },
+  { value: "github", label: "GitHub" },
+  { value: "github-default", label: "GitHub Default" },
+  { value: "github-high-contrast", label: "GitHub High Contrast" },
+  { value: "vs-code", label: "VS Code" },
+  { value: "one", label: "One" },
+  { value: "catppuccin", label: "Catppuccin" },
+  { value: "gruvbox-soft", label: "Gruvbox Soft" },
+  { value: "solarized", label: "Solarized" },
+  { value: "vitesse", label: "Vitesse" },
+  { value: "rose-pine", label: "Rose Pine" },
+  { value: "ayu", label: "Ayu" },
+  { value: "everforest", label: "Everforest" },
+  { value: "kanagawa", label: "Kanagawa" },
 ];
 
 const lineDiffOptions: SettingOption<LineDiffTypes>[] = [
@@ -101,6 +140,7 @@ function App() {
   const [ignoreWhitespace, setIgnoreWhitespace] = useState(false);
   const [lineDiffType, setLineDiffType] = useState<LineDiffTypes>("word-alt");
   const [themeType, setThemeType] = useState<ThemeTypes>("system");
+  const [diffSyntaxTheme, setDiffSyntaxTheme] = useState<DiffSyntaxTheme>("pierre");
   const [availableFontFamilies, setAvailableFontFamilies] = useState<SettingOption<DiffFontFamily>[]>([defaultFontFamilyOption]);
   const [diffFontFamily, setDiffFontFamily] = useState<DiffFontFamily>(defaultFontFamily);
   const [diffFontSize, setDiffFontSize] = useState<DiffFontSize>(defaultFontSize);
@@ -696,6 +736,7 @@ function App() {
                 fontFamilyOptions={availableFontFamilies}
                 diffFontSize={diffFontSize}
                 diffLineHeight={diffLineHeight}
+                diffSyntaxTheme={diffSyntaxTheme}
                 onToggleFileCollapse={toggleFileCollapse}
                 onResetHunkReviews={resetHunkReviews}
                 onToggleIgnoreWhitespace={toggleIgnoreWhitespace}
@@ -703,6 +744,7 @@ function App() {
                 setDiffFontFamily={setDiffFontFamily}
                 setDiffFontSize={setDiffFontSize}
                 setDiffLineHeight={setDiffLineHeight}
+                setDiffSyntaxTheme={setDiffSyntaxTheme}
                 setDiffStyle={setDiffStyle}
                 setExpandUnchanged={setExpandUnchanged}
                 setLineDiffType={setLineDiffType}
@@ -731,6 +773,7 @@ function App() {
             diffFontFamily={diffFontFamily}
             diffFontSize={diffFontSize}
             diffLineHeight={diffLineHeight}
+            diffSyntaxTheme={diffSyntaxTheme}
             emptyMessage={selectedCommitSha ? "Loading commit..." : "Select a commit."}
             onCancelDraft={() => setDraftComment(null)}
             onFileCollapseChange={setSingleFileCollapsed}
@@ -1008,6 +1051,7 @@ function CodeViewControls({
   hunkReviews,
   ignoreWhitespace,
   lineDiffType,
+  diffSyntaxTheme,
   onResetHunkReviews,
   onToggleIgnoreWhitespace,
   onToggleFileCollapse,
@@ -1015,6 +1059,7 @@ function CodeViewControls({
   setDiffFontFamily,
   setDiffFontSize,
   setDiffLineHeight,
+  setDiffSyntaxTheme,
   setDiffStyle,
   setExpandUnchanged,
   setLineDiffType,
@@ -1035,6 +1080,7 @@ function CodeViewControls({
   fontFamilyOptions: SettingOption<DiffFontFamily>[];
   diffFontSize: DiffFontSize;
   diffLineHeight: DiffLineHeight;
+  diffSyntaxTheme: DiffSyntaxTheme;
   diffStyle: DiffStyle;
   expandUnchanged: boolean;
   files: ChangedFile[];
@@ -1048,6 +1094,7 @@ function CodeViewControls({
   setDiffFontFamily(value: DiffFontFamily): void;
   setDiffFontSize(value: DiffFontSize): void;
   setDiffLineHeight(value: DiffLineHeight): void;
+  setDiffSyntaxTheme(value: DiffSyntaxTheme): void;
   setDiffStyle(value: DiffStyle): void;
   setExpandUnchanged(value: boolean): void;
   setLineDiffType(value: LineDiffTypes): void;
@@ -1136,10 +1183,16 @@ function CodeViewControls({
             </div>
             <div className="config-divider" />
             <SettingDropdown
-              label="Theme"
+              label="Appearance"
               onChange={setThemeType}
               options={themeOptions}
               value={themeType}
+            />
+            <SettingDropdown
+              label="Code theme"
+              onChange={setDiffSyntaxTheme}
+              options={diffSyntaxThemeOptions}
+              value={diffSyntaxTheme}
             />
             <SettingDropdown
               label="Line diff"
@@ -1526,6 +1579,7 @@ function DiffsCodeView({
   files,
   hunkReviews,
   lineDiffType,
+  diffSyntaxTheme,
   onCancelDraft,
   onFileCollapseChange,
   onFileViewedChange,
@@ -1545,6 +1599,7 @@ function DiffsCodeView({
   diffFontFamily: DiffFontFamily;
   diffFontSize: DiffFontSize;
   diffLineHeight: DiffLineHeight;
+  diffSyntaxTheme: DiffSyntaxTheme;
   emptyMessage: string;
   diffStyle: DiffStyle;
   draftComment: DraftComment | null;
@@ -1722,7 +1777,7 @@ function DiffsCodeView({
         },
         overflow: wrapLines ? "wrap" : "scroll",
         stickyHeaders: true,
-        theme: { dark: "pierre-dark", light: "pierre-light" },
+        theme: diffSyntaxThemes[diffSyntaxTheme],
         themeType,
       }}
     />
