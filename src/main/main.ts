@@ -19,6 +19,7 @@ const reviewWindowsByThreadId = new Map<string, BrowserWindow>();
 const appName = "Skeptic";
 const reviewWindowMinWidth = 1640;
 const reviewWindowMinHeight = 720;
+let previousReviewWindowSize: { height: number; width: number } | null = null;
 
 app.setName(appName);
 
@@ -73,9 +74,10 @@ async function createReviewWindow(codexThread: CodexThreadSummary): Promise<void
   const git = await GitService.create(codexThread.cwd);
   const reviewApp = await ReviewApp.create(git, reviewStore, defaultBaseRef);
   const title = reviewWindowTitle(codexThread);
+  const size = reviewWindowSize();
   const window = new BrowserWindow({
-    width: reviewWindowMinWidth,
-    height: 900,
+    width: size.width,
+    height: size.height,
     minWidth: reviewWindowMinWidth,
     minHeight: reviewWindowMinHeight,
     title,
@@ -92,6 +94,9 @@ async function createReviewWindow(codexThread: CodexThreadSummary): Promise<void
   window.setTitle(title);
   window.setMinimumSize(reviewWindowMinWidth, reviewWindowMinHeight);
   enforceMinimumWindowSize(window, reviewWindowMinWidth, reviewWindowMinHeight);
+  rememberReviewWindowSize(window);
+  window.on("resize", () => rememberReviewWindowSize(window));
+  window.on("close", () => rememberReviewWindowSize(window));
   windowReviewApps.set(window.webContents.id, reviewApp);
   windowCodexThreads.set(window.webContents.id, codexThread);
   reviewWindowsByThreadId.set(codexThread.id, window);
@@ -137,6 +142,22 @@ function enforceMinimumWindowSize(window: BrowserWindow, minWidth: number, minHe
   window.on("resize", clampWindowSize);
   window.once("ready-to-show", clampWindowSize);
   setTimeout(clampWindowSize, 0);
+}
+
+function reviewWindowSize(): { height: number; width: number } {
+  return {
+    width: Math.max(previousReviewWindowSize?.width ?? reviewWindowMinWidth, reviewWindowMinWidth),
+    height: Math.max(previousReviewWindowSize?.height ?? 900, reviewWindowMinHeight),
+  };
+}
+
+function rememberReviewWindowSize(window: BrowserWindow): void {
+  if (window.isDestroyed() || window.isMinimized() || window.isFullScreen()) return;
+  const bounds = window.getNormalBounds();
+  previousReviewWindowSize = {
+    width: Math.max(bounds.width, reviewWindowMinWidth),
+    height: Math.max(bounds.height, reviewWindowMinHeight),
+  };
 }
 
 async function loadWindow(window: BrowserWindow, mode: SkepticWindowMode): Promise<void> {
