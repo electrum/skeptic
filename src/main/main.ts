@@ -1,4 +1,5 @@
 import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage } from "electron";
+import fs from "node:fs";
 import path from "node:path";
 import { GitService } from "./services/GitService.js";
 import { ReviewStore } from "./services/ReviewStore.js";
@@ -20,6 +21,7 @@ const appName = "Skeptic";
 const reviewWindowMinWidth = 1640;
 const reviewWindowMinHeight = 720;
 let previousReviewWindowSize: { height: number; width: number } | null = null;
+let reviewWindowSizeSaveTimer: NodeJS.Timeout | null = null;
 
 app.setName(appName);
 
@@ -95,8 +97,8 @@ async function createReviewWindow(codexThread: CodexThreadSummary): Promise<void
   window.setMinimumSize(reviewWindowMinWidth, reviewWindowMinHeight);
   enforceMinimumWindowSize(window, reviewWindowMinWidth, reviewWindowMinHeight);
   rememberReviewWindowSize(window);
-  window.on("resize", () => rememberReviewWindowSize(window));
-  window.on("close", () => rememberReviewWindowSize(window));
+  window.on("resize", () => rememberReviewWindowSize(window, { persist: "soon" }));
+  window.on("close", () => rememberReviewWindowSize(window, { persist: "now" }));
   windowReviewApps.set(window.webContents.id, reviewApp);
   windowCodexThreads.set(window.webContents.id, codexThread);
   reviewWindowsByThreadId.set(codexThread.id, window);
@@ -151,13 +153,69 @@ function reviewWindowSize(): { height: number; width: number } {
   };
 }
 
-function rememberReviewWindowSize(window: BrowserWindow): void {
+function rememberReviewWindowSize(window: BrowserWindow, options?: { persist?: "now" | "soon" }): void {
   if (window.isDestroyed() || window.isMinimized() || window.isFullScreen()) return;
   const bounds = window.getNormalBounds();
   previousReviewWindowSize = {
     width: Math.max(bounds.width, reviewWindowMinWidth),
     height: Math.max(bounds.height, reviewWindowMinHeight),
   };
+  if (options?.persist === "now") {
+    saveWindowState();
+  } else if (options?.persist === "soon") {
+    scheduleWindowStateSave();
+  }
+}
+
+function loadWindowState(): void {
+  try {
+    const raw = fs.readFileSync(windowStatePath(), "utf8");
+    const state = JSON.parse(raw) as { reviewWindowSize?: unknown };
+    if (isReviewWindowSize(state.reviewWindowSize)) {
+      previousReviewWindowSize = {
+        width: Math.max(state.reviewWindowSize.width, reviewWindowMinWidth),
+        height: Math.max(state.reviewWindowSize.height, reviewWindowMinHeight),
+      };
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      console.warn("Unable to load window state:", error);
+    }
+  }
+}
+
+function scheduleWindowStateSave(): void {
+  if (reviewWindowSizeSaveTimer) clearTimeout(reviewWindowSizeSaveTimer);
+  reviewWindowSizeSaveTimer = setTimeout(() => {
+    reviewWindowSizeSaveTimer = null;
+    saveWindowState();
+  }, 250);
+}
+
+function saveWindowState(): void {
+  if (!previousReviewWindowSize) return;
+  if (reviewWindowSizeSaveTimer) {
+    clearTimeout(reviewWindowSizeSaveTimer);
+    reviewWindowSizeSaveTimer = null;
+  }
+  try {
+    const statePath = windowStatePath();
+    fs.mkdirSync(path.dirname(statePath), { recursive: true });
+    fs.writeFileSync(`${statePath}.tmp`, `${JSON.stringify({ reviewWindowSize: previousReviewWindowSize }, null, 2)}\n`);
+    fs.renameSync(`${statePath}.tmp`, statePath);
+  } catch (error) {
+    console.warn("Unable to save window state:", error);
+  }
+}
+
+function windowStatePath(): string {
+  return path.join(app.getPath("userData"), "window-state.json");
+}
+
+function isReviewWindowSize(value: unknown): value is { height: number; width: number } {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as { height?: unknown; width?: unknown };
+  return Number.isFinite(candidate.width) && Number.isFinite(candidate.height);
 }
 
 async function loadWindow(window: BrowserWindow, mode: SkepticWindowMode): Promise<void> {
@@ -203,6 +261,7 @@ app.whenReady().then(async () => {
   const options = parseArgs(process.argv.slice(2));
   defaultBaseRef = options.baseRef;
   const statePath = path.join(app.getPath("userData"), "skeptic.sqlite");
+  loadWindowState();
   reviewStore = new ReviewStore(statePath);
   registerIpc();
   await createPickerWindow();
@@ -214,6 +273,7 @@ app.on("window-all-closed", () => {
 
 app.on("before-quit", () => {
   isQuitting = true;
+  saveWindowState();
 });
 
 function noReviewWindowsOpen(): boolean {
