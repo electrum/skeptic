@@ -1096,12 +1096,28 @@ h2 {
 }
 
 .comment-chip {
+  align-items: baseline;
   background: var(--amber);
   border-left: 3px solid var(--amber-text);
   color: var(--text);
+  display: flex;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  gap: 8px;
   margin: 4px 16px 8px 92px;
   padding: 8px 10px;
+}
+
+.comment-chip-status {
+  color: var(--amber-text);
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.comment-chip-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .comment-draft {
@@ -1148,12 +1164,21 @@ h2 {
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   gap: 4px;
   margin: 0;
+  opacity: 0;
   padding: 2px;
-  pointer-events: auto;
+  pointer-events: none;
   position: absolute;
   right: 12px;
   top: calc(-1 * var(--diffs-line-height, 20px) - 5px);
+  transform: translateY(-2px);
+  transition: opacity 120ms ease, transform 120ms ease;
   z-index: 6;
+}
+
+.hunk-action-controls[data-visible="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
 }
 
 .hunk-action-controls[data-hunk-action-placeholder="true"] {
