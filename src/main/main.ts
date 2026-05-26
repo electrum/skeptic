@@ -94,6 +94,10 @@ async function createReviewWindow(codexThread: CodexThreadSummary): Promise<void
     },
   });
   window.setTitle(title);
+  window.on("page-title-updated", (event) => {
+    event.preventDefault();
+    window.setTitle(title);
+  });
   window.setMinimumSize(reviewWindowMinWidth, reviewWindowMinHeight);
   enforceMinimumWindowSize(window, reviewWindowMinWidth, reviewWindowMinHeight);
   rememberReviewWindowSize(window);
