@@ -20,7 +20,7 @@ const reviewWindowsByThreadId = new Map<string, BrowserWindow>();
 const appName = "Skeptic";
 const reviewWindowMinWidth = 1640;
 const reviewWindowMinHeight = 720;
-let previousReviewWindowSize: { height: number; width: number } | null = null;
+let previousReviewWindowState: ReviewWindowState | null = null;
 let reviewWindowSizeSaveTimer: NodeJS.Timeout | null = null;
 
 app.setName(appName);
@@ -78,10 +78,10 @@ async function createReviewWindow(codexThread: CodexThreadSummary): Promise<void
   const git = await GitService.create(codexThread.cwd);
   const reviewApp = await ReviewApp.create(git, reviewStore, defaultBaseRef);
   const title = reviewWindowTitle(codexThread);
-  const size = reviewWindowSize();
+  const windowState = reviewWindowState();
   const window = new BrowserWindow({
-    width: size.width,
-    height: size.height,
+    width: windowState.size.width,
+    height: windowState.size.height,
     minWidth: reviewWindowMinWidth,
     minHeight: reviewWindowMinHeight,
     title,
@@ -104,7 +104,10 @@ async function createReviewWindow(codexThread: CodexThreadSummary): Promise<void
   enforceMinimumWindowSize(window, reviewWindowMinWidth, reviewWindowMinHeight);
   rememberReviewWindowSize(window);
   window.on("resize", () => rememberReviewWindowSize(window, { persist: "soon" }));
+  window.on("maximize", () => rememberReviewWindowSize(window, { persist: "soon" }));
+  window.on("unmaximize", () => rememberReviewWindowSize(window, { persist: "soon" }));
   window.on("close", () => rememberReviewWindowSize(window, { persist: "now" }));
+  if (windowState.maximized) window.maximize();
   windowReviewApps.set(window.webContents.id, reviewApp);
   windowCodexThreads.set(window.webContents.id, codexThread);
   reviewWindowsByThreadId.set(codexThread.id, window);
@@ -152,19 +155,25 @@ function enforceMinimumWindowSize(window: BrowserWindow, minWidth: number, minHe
   setTimeout(clampWindowSize, 0);
 }
 
-function reviewWindowSize(): { height: number; width: number } {
+function reviewWindowState(): ReviewWindowState {
   return {
-    width: Math.max(previousReviewWindowSize?.width ?? reviewWindowMinWidth, reviewWindowMinWidth),
-    height: Math.max(previousReviewWindowSize?.height ?? 900, reviewWindowMinHeight),
+    maximized: previousReviewWindowState?.maximized ?? false,
+    size: {
+      width: Math.max(previousReviewWindowState?.size.width ?? reviewWindowMinWidth, reviewWindowMinWidth),
+      height: Math.max(previousReviewWindowState?.size.height ?? 900, reviewWindowMinHeight),
+    },
   };
 }
 
 function rememberReviewWindowSize(window: BrowserWindow, options?: { persist?: "now" | "soon" }): void {
   if (window.isDestroyed() || window.isMinimized() || window.isFullScreen()) return;
   const bounds = window.getNormalBounds();
-  previousReviewWindowSize = {
-    width: Math.max(bounds.width, reviewWindowMinWidth),
-    height: Math.max(bounds.height, reviewWindowMinHeight),
+  previousReviewWindowState = {
+    maximized: window.isMaximized(),
+    size: {
+      width: Math.max(bounds.width, reviewWindowMinWidth),
+      height: Math.max(bounds.height, reviewWindowMinHeight),
+    },
   };
   if (options?.persist === "now") {
     saveWindowState();
@@ -176,11 +185,24 @@ function rememberReviewWindowSize(window: BrowserWindow, options?: { persist?: "
 function loadWindowState(): void {
   try {
     const raw = fs.readFileSync(windowStatePath(), "utf8");
-    const state = JSON.parse(raw) as { reviewWindowSize?: unknown };
+    const state = JSON.parse(raw) as { reviewWindowState?: unknown; reviewWindowSize?: unknown };
+    if (isReviewWindowState(state.reviewWindowState)) {
+      previousReviewWindowState = {
+        maximized: state.reviewWindowState.maximized,
+        size: {
+          width: Math.max(state.reviewWindowState.size.width, reviewWindowMinWidth),
+          height: Math.max(state.reviewWindowState.size.height, reviewWindowMinHeight),
+        },
+      };
+      return;
+    }
     if (isReviewWindowSize(state.reviewWindowSize)) {
-      previousReviewWindowSize = {
-        width: Math.max(state.reviewWindowSize.width, reviewWindowMinWidth),
-        height: Math.max(state.reviewWindowSize.height, reviewWindowMinHeight),
+      previousReviewWindowState = {
+        maximized: false,
+        size: {
+          width: Math.max(state.reviewWindowSize.width, reviewWindowMinWidth),
+          height: Math.max(state.reviewWindowSize.height, reviewWindowMinHeight),
+        },
       };
     }
   } catch (error) {
@@ -199,7 +221,7 @@ function scheduleWindowStateSave(): void {
 }
 
 function saveWindowState(): void {
-  if (!previousReviewWindowSize) return;
+  if (!previousReviewWindowState) return;
   if (reviewWindowSizeSaveTimer) {
     clearTimeout(reviewWindowSizeSaveTimer);
     reviewWindowSizeSaveTimer = null;
@@ -207,7 +229,7 @@ function saveWindowState(): void {
   try {
     const statePath = windowStatePath();
     fs.mkdirSync(path.dirname(statePath), { recursive: true });
-    fs.writeFileSync(`${statePath}.tmp`, `${JSON.stringify({ reviewWindowSize: previousReviewWindowSize }, null, 2)}\n`);
+    fs.writeFileSync(`${statePath}.tmp`, `${JSON.stringify({ reviewWindowState: previousReviewWindowState }, null, 2)}\n`);
     fs.renameSync(`${statePath}.tmp`, statePath);
   } catch (error) {
     console.warn("Unable to save window state:", error);
@@ -222,6 +244,20 @@ function isReviewWindowSize(value: unknown): value is { height: number; width: n
   if (!value || typeof value !== "object") return false;
   const candidate = value as { height?: unknown; width?: unknown };
   return Number.isFinite(candidate.width) && Number.isFinite(candidate.height);
+}
+
+function isReviewWindowState(value: unknown): value is ReviewWindowState {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as { maximized?: unknown; size?: unknown };
+  return typeof candidate.maximized === "boolean" && isReviewWindowSize(candidate.size);
+}
+
+interface ReviewWindowState {
+  maximized: boolean;
+  size: {
+    height: number;
+    width: number;
+  };
 }
 
 async function loadWindow(window: BrowserWindow, mode: SkepticWindowMode): Promise<void> {
