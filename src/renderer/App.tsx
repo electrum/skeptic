@@ -278,6 +278,7 @@ function App() {
   async function selectFile(file: ChangedFile) {
     if (!selectedCommit || selectedCommit.sha !== selectedCommitShaRef.current) return;
     setSelectedFile(file);
+    if (draftComment?.path === file.path) return;
     setDraftComment(null);
   }
 
@@ -959,8 +960,6 @@ function App() {
             onHunkAcceptedChange={setHunkAccepted}
             onHunkReject={rejectHunk}
             onOpenDraft={(path, lineStart, lineEnd, side, text) => {
-              const file = activeCommit?.files.find((candidate) => candidate.path === path);
-              if (file) setSelectedFile(file);
               setDraftComment({ lineStart, lineEnd, path, side, text });
             }}
             onSaveDraft={saveComment}
@@ -1970,7 +1969,7 @@ function DiffsCodeView({
     const normalizedRange = normalizeSelectedLineRange(range);
     if (!normalizedRange) {
       const side = range.endSide ?? range.side;
-      if (!side || !Number.isSafeInteger(range.end) || range.end < 1) return false;
+      if (!side || !isCommentLineNumber(range.end)) return false;
       clearLineSelection();
       onOpenDraft(path, range.end, range.end, side === "deletions" ? "old" : "new", "");
       return true;
@@ -2520,7 +2519,9 @@ function FileHeaderCollapseButton({
 }
 
 function normalizeSelectedLineRange(range: CodeViewLineSelection["range"]): { lineStart: number; lineEnd: number; side: "additions" | "deletions" } | null {
-  const side = range.side ?? range.endSide;
+  if (!isCommentLineNumber(range.start) || !isCommentLineNumber(range.end)) return null;
+  // Unchanged context lines do not have a diff side; comments on them belong to the new file.
+  const side = range.side ?? range.endSide ?? "additions";
   if (!side) return null;
   const endSide = range.endSide ?? range.side ?? side;
   if (side !== endSide) return null;
@@ -2529,6 +2530,10 @@ function normalizeSelectedLineRange(range: CodeViewLineSelection["range"]): { li
     lineEnd: Math.max(range.start, range.end),
     side,
   };
+}
+
+function isCommentLineNumber(line: number): boolean {
+  return Number.isSafeInteger(line) && line > 0;
 }
 
 function formatDraftCommentTitle(draft: DraftComment): string {
