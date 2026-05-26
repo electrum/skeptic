@@ -2206,25 +2206,34 @@ function HunkActionControls({
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
+    const scroller = controls.closest<HTMLElement>(".diff-code-view");
+    if (!scroller) return;
+    const controlsElement = controls;
+    const scrollerElement = scroller;
 
-    const elements = hunkActionHoverElements(controls, action);
-    for (const element of elements) {
-      element.addEventListener("pointerenter", showControls);
-      element.addEventListener("pointerleave", hideControlsSoon);
-      element.addEventListener("focusin", showControls);
-      element.addEventListener("focusout", hideControlsSoon);
+    function updateVisibilityForPointer(event: PointerEvent) {
+      const geometry = hunkActionGeometry(controlsElement, scrollerElement, action);
+      if (!geometry) return;
+      if (pointInHunkActionZone(event.clientX, event.clientY, geometry)) {
+        showControls();
+      } else {
+        hideControlsSoon();
+      }
     }
+
+    scrollerElement.addEventListener("pointermove", updateVisibilityForPointer, { passive: true });
+    scrollerElement.addEventListener("pointerleave", hideControlsSoon);
+    controlsElement.addEventListener("focusin", showControls);
+    controlsElement.addEventListener("focusout", hideControlsSoon);
     return () => {
       if (hideTimerRef.current) {
         window.clearTimeout(hideTimerRef.current);
         hideTimerRef.current = null;
       }
-      for (const element of elements) {
-        element.removeEventListener("pointerenter", showControls);
-        element.removeEventListener("pointerleave", hideControlsSoon);
-        element.removeEventListener("focusin", showControls);
-        element.removeEventListener("focusout", hideControlsSoon);
-      }
+      scrollerElement.removeEventListener("pointermove", updateVisibilityForPointer);
+      scrollerElement.removeEventListener("pointerleave", hideControlsSoon);
+      controlsElement.removeEventListener("focusin", showControls);
+      controlsElement.removeEventListener("focusout", hideControlsSoon);
     };
   }, [action.hunkIndex, action.lineEnd, action.lineStart, action.path, action.side, action.state, action.rejected]);
 
@@ -2319,21 +2328,6 @@ function hunkActionFloatingStyle(controls: HTMLDivElement, action: HunkActionPos
 
 type HunkActionPositionData = Pick<HunkActionAnnotation, "lineEnd" | "lineStart" | "side">;
 
-function hunkActionHoverElements(controls: HTMLDivElement, action: HunkActionPositionData): HTMLElement[] {
-  const assignedSlot = controls.parentElement?.assignedSlot;
-  const shadowRoot = assignedSlot?.getRootNode();
-  if (!(shadowRoot instanceof ShadowRoot)) return [controls];
-
-  const annotationRow = assignedSlot?.closest<HTMLElement>("[data-line-annotation]");
-  const codeColumn = annotationRow?.closest<HTMLElement>("[data-code]") ?? shadowRoot;
-  const elements = new Set<HTMLElement>([controls]);
-  if (annotationRow) elements.add(annotationRow);
-  for (const row of diffLineRows(codeColumn, action.side, action.lineStart, action.lineEnd)) {
-    elements.add(row);
-  }
-  return Array.from(elements);
-}
-
 function hunkActionGeometry(
   controls: HTMLDivElement,
   scroller: HTMLElement,
@@ -2360,22 +2354,16 @@ function hunkActionGeometry(
   };
 }
 
-function diffLineRows(root: Element | ShadowRoot, side: "old" | "new", lineStart: number, lineEnd: number): HTMLElement[] {
-  const expectedType = side === "old" ? "change-deletion" : "change-addition";
-  const rows = Array.from(root.querySelectorAll<HTMLElement>("[data-line]"));
-  const matchingRows = rows.filter((row) => {
-    const lineNumber = Number(row.dataset.line);
-    if (!Number.isFinite(lineNumber) || lineNumber < lineStart || lineNumber > lineEnd) return false;
-    return row.dataset.lineType === expectedType;
-  });
-  if (matchingRows.length > 0) return matchingRows;
-  return rows.filter((row) => {
-    const lineNumber = Number(row.dataset.line);
-    return Number.isFinite(lineNumber)
-      && lineNumber >= lineStart
-      && lineNumber <= lineEnd
-      && row.dataset.lineType?.startsWith("change-");
-  });
+function pointInHunkActionZone(
+  clientX: number,
+  clientY: number,
+  geometry: { hunkBottom: number; hunkTop: number; scrollerRect: DOMRect },
+): boolean {
+  const verticalPadding = 12;
+  return clientX >= geometry.scrollerRect.left
+    && clientX <= geometry.scrollerRect.right
+    && clientY >= geometry.hunkTop - verticalPadding
+    && clientY <= geometry.hunkBottom + verticalPadding;
 }
 
 function diffLineRow(root: Element | ShadowRoot, side: "old" | "new", lineNumber: number): HTMLElement | null {
