@@ -2128,6 +2128,16 @@ function ReviewAnnotation({
     void save();
   }
 
+  function handleDraftKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Escape" && body.trim() === "") {
+      event.preventDefault();
+      event.stopPropagation();
+      onCancel();
+      return;
+    }
+    handleSaveShortcut(event, saveDraftComment);
+  }
+
   async function saveEditedComment() {
     if (annotation.kind !== "comment" || body.trim() === "" || saving) return;
     setSaving(true);
@@ -2221,7 +2231,7 @@ function ReviewAnnotation({
       <textarea
         autoFocus
         onChange={(event) => setBody(event.target.value)}
-        onKeyDownCapture={(event) => handleSaveShortcut(event, saveDraftComment)}
+        onKeyDownCapture={handleDraftKeyDown}
         placeholder="Leave a note"
         rows={4}
         value={body}
