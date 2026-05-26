@@ -1131,7 +1131,7 @@ h2 {
 .comment-chip-actions {
   display: inline-flex;
   gap: 6px;
-  justify-self: start;
+  justify-self: end;
 }
 
 .comment-chip button {
