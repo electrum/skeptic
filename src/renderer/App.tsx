@@ -194,6 +194,7 @@ function App() {
   const commitListRef = useRef<HTMLDivElement>(null);
   const selectedCommitShaRef = useRef<string | null>(null);
   const commitLoadVersionRef = useRef(0);
+  const fileReviewVersionRef = useRef(new Map<string, number>());
   const appTheme = useResolvedTheme(themeType);
   const selectedCommitSummary = useMemo(
     () => commits.find((commit) => commit.sha === selectedCommitSha) ?? null,
@@ -320,20 +321,37 @@ function App() {
   async function setFileViewed(path: string, reviewed: boolean) {
     if (!selectedCommit || selectedCommit.sha !== selectedCommitShaRef.current) return;
     const commitSha = selectedCommit.sha;
-    await window.skeptic.setFileReviewed(commitSha, path, reviewed);
+    const reviewKey = fileCollapseKey(commitSha, path);
+    const previousReviewed = selectedCommit.files.find((file) => file.path === path)?.reviewed ?? !reviewed;
+    const previousCollapsed = collapsedFiles[reviewKey] ?? previousReviewed;
+    const reviewVersion = (fileReviewVersionRef.current.get(reviewKey) ?? 0) + 1;
+    fileReviewVersionRef.current.set(reviewKey, reviewVersion);
+    setSelectedCommit((current) => updateCommitFileReviewed(current, commitSha, path, reviewed));
+    setSelectedFile((current) => current?.path === path ? { ...current, reviewed } : current);
     setCollapsedFiles((current) => ({ ...current, [fileCollapseKey(commitSha, path)]: reviewed }));
     setBulkCollapsePhase(reviewed ? "expanding" : "collapsing");
-    const [updatedCommit, updatedCommits, updatedSession] = await Promise.all([
-      window.skeptic.getCommit(commitSha),
-      window.skeptic.getCommits(),
-      window.skeptic.getSession(),
-    ]);
-    if (selectedCommitShaRef.current === commitSha) {
-      setSelectedCommit(updatedCommit);
-      setSelectedFile(updatedCommit.files.find((file) => file.path === path) ?? firstTreeFile(updatedCommit.files));
+    try {
+      await window.skeptic.setFileReviewed(commitSha, path, reviewed);
+      const [updatedCommit, updatedCommits, updatedSession] = await Promise.all([
+        window.skeptic.getCommit(commitSha),
+        window.skeptic.getCommits(),
+        window.skeptic.getSession(),
+      ]);
+      if (fileReviewVersionRef.current.get(reviewKey) !== reviewVersion) return;
+      if (selectedCommitShaRef.current === commitSha) {
+        setSelectedCommit(updatedCommit);
+        setSelectedFile(updatedCommit.files.find((file) => file.path === path) ?? firstTreeFile(updatedCommit.files));
+      }
+      setCommits(updatedCommits);
+      setSession(updatedSession);
+    } catch (unknownError) {
+      if (fileReviewVersionRef.current.get(reviewKey) === reviewVersion) {
+        setSelectedCommit((current) => updateCommitFileReviewed(current, commitSha, path, previousReviewed));
+        setSelectedFile((current) => current?.path === path ? { ...current, reviewed: previousReviewed } : current);
+        setCollapsedFiles((current) => ({ ...current, [reviewKey]: previousCollapsed }));
+      }
+      setError(unknownError instanceof Error ? unknownError.message : String(unknownError));
     }
-    setCommits(updatedCommits);
-    setSession(updatedSession);
   }
 
   function toggleFileCollapse() {
@@ -2542,6 +2560,22 @@ function parseHunkReviewKey(sha: string, key: string): { path: string; hunkIndex
 
 function isFileCollapsed(sha: string, file: ChangedFile, collapsedFiles: Record<string, boolean>): boolean {
   return collapsedFiles[fileCollapseKey(sha, file.path)] ?? file.reviewed;
+}
+
+function updateCommitFileReviewed(
+  commit: CommitDetails | null,
+  commitSha: string,
+  path: string,
+  reviewed: boolean,
+): CommitDetails | null {
+  if (!commit || commit.sha !== commitSha) return commit;
+  let changed = false;
+  const files = commit.files.map((file) => {
+    if (file.path !== path) return file;
+    changed = true;
+    return { ...file, reviewed };
+  });
+  return changed ? { ...commit, files } : commit;
 }
 
 function setCollapsedForFiles(
