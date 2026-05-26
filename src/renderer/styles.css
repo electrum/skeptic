@@ -1097,42 +1097,41 @@ h2 {
 }
 
 .comment-chip {
-  align-items: baseline;
   background: var(--amber);
   border-left: 3px solid var(--amber-text);
+  border-radius: 6px;
   color: var(--text);
-  display: flex;
+  display: grid;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-  gap: 8px;
-  margin: 4px 16px 8px 92px;
-  padding: 8px 10px;
+  gap: 7px;
+  justify-items: start;
+  margin: 4px 16px 8px 16px;
+  padding: 9px 11px 10px;
+  text-align: left;
 }
 
 .comment-chip-editing {
-  align-items: stretch;
-  display: grid;
   gap: 10px;
+  justify-items: stretch;
 }
 
 .comment-chip-status {
   color: var(--amber-text);
-  flex: 0 0 auto;
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
 }
 
 .comment-chip-body {
-  flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .comment-chip-actions {
   display: inline-flex;
-  flex: 0 0 auto;
   gap: 6px;
-  margin-left: auto;
+  justify-self: start;
 }
 
 .comment-chip button {
@@ -1158,8 +1157,9 @@ h2 {
   display: grid;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   gap: 10px;
-  margin: 6px 16px 10px 92px;
+  margin: 6px 16px 10px 16px;
   padding: 10px;
+  text-align: left;
 }
 
 .comment-draft-header,

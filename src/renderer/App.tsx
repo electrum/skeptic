@@ -431,7 +431,7 @@ function App() {
     if (!selectedCommit || selectedCommit.sha !== selectedCommitShaRef.current || action.rejected) return;
     const commitSha = selectedCommit.sha;
     await setHunkAccepted(action.path, action.hunkIndex, false);
-    await window.skeptic.createComment({
+    const comment = await window.skeptic.createComment({
       commitSha,
       path: action.path,
       side: action.side,
@@ -444,7 +444,7 @@ function App() {
         selectedText: action.selectedText,
       },
     });
-    await refreshCommitReviewState(commitSha, action.path);
+    applyCreatedComment(comment);
   }
 
   async function toggleIgnoreWhitespace() {
@@ -468,7 +468,7 @@ function App() {
     if (!selectedCommit || selectedCommit.sha !== selectedCommitShaRef.current || !draftComment || body.trim() === "") return;
     const commitSha = selectedCommit.sha;
     const draftPath = draftComment.path;
-    await window.skeptic.createComment({
+    const comment = await window.skeptic.createComment({
       commitSha,
       path: draftPath,
       side: draftComment.side,
@@ -477,21 +477,61 @@ function App() {
       body: body.trim(),
       context: { selectedText: draftComment.text },
     });
-    setDraftComment(null);
-    await refreshCommitReviewState(commitSha, draftPath);
+    if (selectedCommitShaRef.current === commitSha) setDraftComment(null);
+    applyCreatedComment(comment);
   }
 
   async function updateComment(comment: ReviewComment, body: string) {
     const nextBody = body.trim();
     if (nextBody === "" || comment.commitSha !== selectedCommitShaRef.current) return;
-    await window.skeptic.updateComment({ id: comment.id, body: nextBody });
-    await refreshCommitReviewState(comment.commitSha, comment.path);
+    const updatedComment = await window.skeptic.updateComment({ id: comment.id, body: nextBody });
+    if (selectedCommitShaRef.current !== comment.commitSha) return;
+    setDiff((current) => {
+      if (!current || current.sha !== updatedComment.commitSha) return current;
+      return {
+        ...current,
+        comments: current.comments.map((currentComment) => (
+          currentComment.id === updatedComment.id ? updatedComment : currentComment
+        )),
+      };
+    });
   }
 
   async function deleteComment(comment: ReviewComment) {
     if (comment.commitSha !== selectedCommitShaRef.current) return;
     await window.skeptic.deleteComment(comment.id);
-    await refreshCommitReviewState(comment.commitSha, comment.path);
+    setDiff((current) => {
+      if (!current || current.sha !== comment.commitSha) return current;
+      return { ...current, comments: current.comments.filter((currentComment) => currentComment.id !== comment.id) };
+    });
+    updateCommentCounts(comment.commitSha, comment.path, -1);
+  }
+
+  function applyCreatedComment(comment: ReviewComment) {
+    setDiff((current) => {
+      if (!current || current.sha !== comment.commitSha) return current;
+      return { ...current, comments: [...current.comments, comment] };
+    });
+    updateCommentCounts(comment.commitSha, comment.path, 1);
+  }
+
+  function updateCommentCounts(commitSha: string, path: string, delta: number) {
+    setCommits((current) => current.map((commit) => (
+      commit.sha === commitSha ? { ...commit, commentCount: addCommentCountDelta(commit.commentCount, delta) } : commit
+    )));
+    setSelectedCommit((current) => {
+      if (!current || current.sha !== commitSha) return current;
+      return {
+        ...current,
+        commentCount: addCommentCountDelta(current.commentCount, delta),
+        files: current.files.map((file) => (
+          file.path === path ? { ...file, commentCount: addCommentCountDelta(file.commentCount, delta) } : file
+        )),
+      };
+    });
+    setSelectedFile((current) => (
+      current?.path === path ? { ...current, commentCount: addCommentCountDelta(current.commentCount, delta) } : current
+    ));
   }
 
   function setHunkReviewsFromDiff(nextDiff: DiffPayload) {
@@ -2056,14 +2096,15 @@ function ReviewAnnotation({
 }: {
   annotation: CodeReviewAnnotation;
   onCancel(): void;
-  onCommentDelete(comment: ReviewComment): void;
-  onCommentUpdate(comment: ReviewComment, body: string): void;
+  onCommentDelete(comment: ReviewComment): Promise<void> | void;
+  onCommentUpdate(comment: ReviewComment, body: string): Promise<void> | void;
   onHunkAcceptedChange(path: string, hunkIndex: number, accepted: boolean): void;
   onHunkReject(action: HunkActionAnnotation): void;
-  onSave(body: string): void;
+  onSave(body: string): Promise<void> | void;
 }) {
   const [body, setBody] = useState("");
   const [editingComment, setEditingComment] = useState(false);
+  const [saving, setSaving] = useState(false);
   const draftKey = annotation.kind === "draft" ? `${annotation.draft.path}:${annotation.draft.side}:${annotation.draft.lineStart}:${annotation.draft.lineEnd}` : "";
   const commentKey = annotation.kind === "comment" ? `${annotation.comment.id}:${annotation.comment.updatedAt}` : "";
 
@@ -2075,10 +2116,41 @@ function ReviewAnnotation({
     }
   }, [annotation.kind, draftKey, commentKey]);
 
-  function handleSaveShortcut(event: React.KeyboardEvent<HTMLTextAreaElement>, save: () => void) {
-    if (!event.metaKey || event.key !== "Enter" || body.trim() === "") return;
+  function handleSaveShortcut(event: React.KeyboardEvent<HTMLTextAreaElement>, save: () => Promise<void>) {
+    if (!event.metaKey || event.key !== "Enter" || body.trim() === "" || saving) return;
     event.preventDefault();
-    save();
+    void save();
+  }
+
+  async function saveEditedComment() {
+    if (annotation.kind !== "comment" || body.trim() === "" || saving) return;
+    setSaving(true);
+    try {
+      await onCommentUpdate(annotation.comment, body);
+      setEditingComment(false);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveDraftComment() {
+    if (body.trim() === "" || saving) return;
+    setSaving(true);
+    try {
+      await onSave(body);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteExistingComment(comment: ReviewComment) {
+    if (saving || !window.confirm("Delete this?")) return;
+    setSaving(true);
+    try {
+      await onCommentDelete(comment);
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (annotation.kind === "comment") {
@@ -2096,13 +2168,13 @@ function ReviewAnnotation({
           </div>
           <textarea
             autoFocus
-            onKeyDown={(event) => handleSaveShortcut(event, () => onCommentUpdate(annotation.comment, body))}
             onChange={(event) => setBody(event.target.value)}
+            onKeyDownCapture={(event) => handleSaveShortcut(event, saveEditedComment)}
             rows={3}
             value={body}
           />
           <div className="comment-draft-actions">
-            <button disabled={body.trim() === ""} type="button" onClick={() => onCommentUpdate(annotation.comment, body)}>Save comment</button>
+            <button disabled={body.trim() === "" || saving} type="button" onClick={() => void saveEditedComment()}>Save</button>
           </div>
         </div>
       );
@@ -2113,9 +2185,9 @@ function ReviewAnnotation({
         <span className="comment-chip-status">{formatReviewStatus(annotation.comment.status)}</span>
         <span className="comment-chip-body">{annotation.comment.body}</span>
         <span className="comment-chip-actions">
-          <button type="button" onClick={() => setEditingComment(true)}>Edit</button>
-          <button type="button" onClick={() => {
-            if (window.confirm("Delete this comment?")) onCommentDelete(annotation.comment);
+          <button disabled={saving} type="button" onClick={() => setEditingComment(true)}>Edit</button>
+          <button disabled={saving} type="button" onClick={() => {
+            void deleteExistingComment(annotation.comment);
           }}>
             Delete
           </button>
@@ -2142,14 +2214,14 @@ function ReviewAnnotation({
       </div>
       <textarea
         autoFocus
-        onKeyDown={(event) => handleSaveShortcut(event, () => onSave(body))}
         onChange={(event) => setBody(event.target.value)}
-        placeholder="Leave a review comment"
+        onKeyDownCapture={(event) => handleSaveShortcut(event, saveDraftComment)}
+        placeholder="Leave a note"
         rows={4}
         value={body}
       />
       <div className="comment-draft-actions">
-        <button disabled={body.trim() === ""} type="button" onClick={() => onSave(body)}>Save comment</button>
+        <button disabled={body.trim() === "" || saving} type="button" onClick={() => void saveDraftComment()}>Save</button>
       </div>
     </div>
   );
@@ -2465,6 +2537,10 @@ function formatCommentCount(count: number): string {
   return `${count} ${count === 1 ? "comment" : "comments"}`;
 }
 
+function addCommentCountDelta(count: number, delta: number): number {
+  return Math.max(0, count + delta);
+}
+
 function commentBadgeClass(count: number): string {
   return count === 0 ? "badge muted" : "badge blue";
 }
@@ -2584,7 +2660,23 @@ function itemVersion(
   hunkReviewVersionForFile: number,
 ): number {
   const draftPart = draftComment?.path === path ? draftComment.lineStart * 3 + draftComment.lineEnd * 5 + (draftComment.side === "old" ? 0 : 1) : 0;
-  return comments.length * 100000 + hunkReviewVersionForFile * 1000 + draftPart * 10 + Number(collapsed) * 2 + Number(reviewed);
+  return commentsVersion(comments) * 100000 + hunkReviewVersionForFile * 1000 + draftPart * 10 + Number(collapsed) * 2 + Number(reviewed);
+}
+
+function commentsVersion(comments: ReviewComment[]): number {
+  let version = comments.length;
+  for (const comment of comments) {
+    version = hashVersionString(version, `${comment.id}:${comment.updatedAt}:${comment.status}:${comment.body}`);
+  }
+  return version;
+}
+
+function hashVersionString(seed: number, value: string): number {
+  let hash = seed;
+  for (let index = 0; index < value.length; index++) {
+    hash = (hash * 31 + value.charCodeAt(index)) % 1000000;
+  }
+  return hash;
 }
 
 function toDiffAnnotations(
