@@ -157,6 +157,26 @@ export class ReviewStore {
     return toComment(this.db.prepare("select * from comments where id = ?").get(id) as DbComment);
   }
 
+  updateComment(sessionId: string, id: string, body: string): ReviewComment {
+    const now = Math.floor(Date.now() / 1000);
+    const result = this.db.prepare(`
+      update comments
+      set body = ?, updated_at = ?
+      where session_id = ? and id = ?
+    `).run(body, now, sessionId, id);
+    if (result.changes === 0) {
+      throw new Error(`Comment not found: ${id}`);
+    }
+    return toComment(this.db.prepare("select * from comments where session_id = ? and id = ?").get(sessionId, id) as DbComment);
+  }
+
+  deleteComment(sessionId: string, id: string): void {
+    const result = this.db.prepare("delete from comments where session_id = ? and id = ?").run(sessionId, id);
+    if (result.changes === 0) {
+      throw new Error(`Comment not found: ${id}`);
+    }
+  }
+
   private migrate(): void {
     this.db.exec(`
       create table if not exists sessions (

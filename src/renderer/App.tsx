@@ -408,6 +408,25 @@ function App() {
     }));
   }
 
+  async function refreshCommitReviewState(commitSha: string, selectedPath: string | null) {
+    const [updatedCommit, updatedDiff, updatedCommits, updatedSession] = await Promise.all([
+      window.skeptic.getCommit(commitSha),
+      window.skeptic.getDiff(commitSha, null, { ignoreWhitespace }),
+      window.skeptic.getCommits(),
+      window.skeptic.getSession(),
+    ]);
+    if (selectedCommitShaRef.current === commitSha) {
+      setSelectedCommit(updatedCommit);
+      if (selectedPath) {
+        setSelectedFile(updatedCommit.files.find((file) => file.path === selectedPath) ?? firstTreeFile(updatedCommit.files));
+      }
+      setDiff(updatedDiff);
+      setHunkReviewsFromDiff(updatedDiff);
+    }
+    setCommits(updatedCommits);
+    setSession(updatedSession);
+  }
+
   async function rejectHunk(action: HunkActionAnnotation) {
     if (!selectedCommit || selectedCommit.sha !== selectedCommitShaRef.current || action.rejected) return;
     const commitSha = selectedCommit.sha;
@@ -425,19 +444,7 @@ function App() {
         selectedText: action.selectedText,
       },
     });
-    const [updatedCommit, updatedDiff, updatedCommits, updatedSession] = await Promise.all([
-      window.skeptic.getCommit(commitSha),
-      window.skeptic.getDiff(commitSha, null, { ignoreWhitespace }),
-      window.skeptic.getCommits(),
-      window.skeptic.getSession(),
-    ]);
-    if (selectedCommitShaRef.current === commitSha) {
-      setSelectedCommit(updatedCommit);
-      setDiff(updatedDiff);
-      setHunkReviewsFromDiff(updatedDiff);
-    }
-    setCommits(updatedCommits);
-    setSession(updatedSession);
+    await refreshCommitReviewState(commitSha, action.path);
   }
 
   async function toggleIgnoreWhitespace() {
@@ -471,20 +478,20 @@ function App() {
       context: { selectedText: draftComment.text },
     });
     setDraftComment(null);
-    const [updatedCommit, updatedDiff, updatedCommits, updatedSession] = await Promise.all([
-      window.skeptic.getCommit(commitSha),
-      window.skeptic.getDiff(commitSha, null, { ignoreWhitespace }),
-      window.skeptic.getCommits(),
-      window.skeptic.getSession(),
-    ]);
-    if (selectedCommitShaRef.current === commitSha) {
-      setSelectedCommit(updatedCommit);
-      setSelectedFile(updatedCommit.files.find((file) => file.path === draftPath) ?? firstTreeFile(updatedCommit.files));
-      setDiff(updatedDiff);
-      setHunkReviewsFromDiff(updatedDiff);
-    }
-    setCommits(updatedCommits);
-    setSession(updatedSession);
+    await refreshCommitReviewState(commitSha, draftPath);
+  }
+
+  async function updateComment(comment: ReviewComment, body: string) {
+    const nextBody = body.trim();
+    if (nextBody === "" || comment.commitSha !== selectedCommitShaRef.current) return;
+    await window.skeptic.updateComment({ id: comment.id, body: nextBody });
+    await refreshCommitReviewState(comment.commitSha, comment.path);
+  }
+
+  async function deleteComment(comment: ReviewComment) {
+    if (comment.commitSha !== selectedCommitShaRef.current) return;
+    await window.skeptic.deleteComment(comment.id);
+    await refreshCommitReviewState(comment.commitSha, comment.path);
   }
 
   function setHunkReviewsFromDiff(nextDiff: DiffPayload) {
@@ -905,6 +912,8 @@ function App() {
             diffSyntaxTheme={diffSyntaxTheme}
             emptyMessage={selectedCommitSha ? "Loading commit..." : "Select a commit."}
             onCancelDraft={() => setDraftComment(null)}
+            onCommentDelete={deleteComment}
+            onCommentUpdate={updateComment}
             onFileCollapseChange={setSingleFileCollapsed}
             onFileViewedChange={setFileViewed}
             onHunkAcceptedChange={setHunkAccepted}
@@ -1826,6 +1835,8 @@ function DiffsCodeView({
   lineDiffType,
   diffSyntaxTheme,
   onCancelDraft,
+  onCommentDelete,
+  onCommentUpdate,
   onFileCollapseChange,
   onFileViewedChange,
   onHunkAcceptedChange,
@@ -1853,6 +1864,8 @@ function DiffsCodeView({
   hunkReviews: Record<string, HunkReviewState>;
   lineDiffType: LineDiffTypes;
   onCancelDraft(): void;
+  onCommentDelete(comment: ReviewComment): void;
+  onCommentUpdate(comment: ReviewComment, body: string): void;
   onFileCollapseChange(path: string, collapsed: boolean): void;
   onFileViewedChange(path: string, reviewed: boolean): void;
   onHunkAcceptedChange(path: string, hunkIndex: number, accepted: boolean): void;
@@ -1959,6 +1972,8 @@ function DiffsCodeView({
           <ReviewAnnotation
             annotation={annotation.metadata}
             onCancel={cancelDraft}
+            onCommentDelete={onCommentDelete}
+            onCommentUpdate={onCommentUpdate}
             onHunkAcceptedChange={onHunkAcceptedChange}
             onHunkReject={onHunkReject}
             onSave={saveDraft}
@@ -2033,28 +2048,71 @@ function DiffsCodeView({
 function ReviewAnnotation({
   annotation,
   onCancel,
+  onCommentDelete,
+  onCommentUpdate,
   onHunkAcceptedChange,
   onHunkReject,
   onSave,
 }: {
   annotation: CodeReviewAnnotation;
   onCancel(): void;
+  onCommentDelete(comment: ReviewComment): void;
+  onCommentUpdate(comment: ReviewComment, body: string): void;
   onHunkAcceptedChange(path: string, hunkIndex: number, accepted: boolean): void;
   onHunkReject(action: HunkActionAnnotation): void;
   onSave(body: string): void;
 }) {
   const [body, setBody] = useState("");
+  const [editingComment, setEditingComment] = useState(false);
   const draftKey = annotation.kind === "draft" ? `${annotation.draft.path}:${annotation.draft.side}:${annotation.draft.lineStart}:${annotation.draft.lineEnd}` : "";
+  const commentKey = annotation.kind === "comment" ? `${annotation.comment.id}:${annotation.comment.updatedAt}` : "";
 
   useEffect(() => {
     if (annotation.kind === "draft") setBody("");
-  }, [annotation.kind, draftKey]);
+    if (annotation.kind === "comment") {
+      setBody(annotation.comment.body);
+      setEditingComment(false);
+    }
+  }, [annotation.kind, draftKey, commentKey]);
 
   if (annotation.kind === "comment") {
+    if (editingComment) {
+      return (
+        <div className="comment-chip comment-chip-editing" onPointerDown={(event) => event.stopPropagation()}>
+          <div className="comment-draft-header">
+            <strong>{formatReviewStatus(annotation.comment.status)}</strong>
+            <button type="button" onClick={() => {
+              setBody(annotation.comment.body);
+              setEditingComment(false);
+            }}>
+              Cancel
+            </button>
+          </div>
+          <textarea
+            autoFocus
+            onChange={(event) => setBody(event.target.value)}
+            rows={3}
+            value={body}
+          />
+          <div className="comment-draft-actions">
+            <button disabled={body.trim() === ""} type="button" onClick={() => onCommentUpdate(annotation.comment, body)}>Save comment</button>
+          </div>
+        </div>
+      );
+    }
+
     return (
-      <div className="comment-chip">
+      <div className="comment-chip" onPointerDown={(event) => event.stopPropagation()}>
         <span className="comment-chip-status">{formatReviewStatus(annotation.comment.status)}</span>
         <span className="comment-chip-body">{annotation.comment.body}</span>
+        <span className="comment-chip-actions">
+          <button type="button" onClick={() => setEditingComment(true)}>Edit</button>
+          <button type="button" onClick={() => {
+            if (window.confirm("Delete this comment?")) onCommentDelete(annotation.comment);
+          }}>
+            Delete
+          </button>
+        </span>
       </div>
     );
   }
@@ -2396,7 +2454,7 @@ function formatDraftCommentTitle(draft: DraftComment): string {
 
 function formatReviewStatus(status: ReviewComment["status"]): string {
   const labels: Record<ReviewComment["status"], string> = {
-    draft: "Draft",
+    draft: "Comment",
     fix_detected: "Fix detected",
     fix_pending: "Fix pending",
     fix_reviewed: "Fix reviewed",

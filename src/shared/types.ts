@@ -107,6 +107,11 @@ export interface CreateCommentInput {
   context: Record<string, unknown>;
 }
 
+export interface UpdateCommentInput {
+  id: string;
+  body: string;
+}
+
 export type SkepticWindowMode = "picker" | "review";
 
 export interface SkepticApi {
@@ -119,6 +124,8 @@ export interface SkepticApi {
   setFileReviewed(sha: string, path: string, reviewed: boolean): Promise<void>;
   setHunkAccepted(sha: string, path: string, hunkIndex: number, accepted: boolean): Promise<void>;
   createComment(input: CreateCommentInput): Promise<ReviewComment>;
+  updateComment(input: UpdateCommentInput): Promise<ReviewComment>;
+  deleteComment(id: string): Promise<void>;
   listCodexThreads(): Promise<CodexThreadSummary[]>;
   openCodexThreadWindow(thread: CodexThreadSummary): Promise<void>;
   copyText(text: string): Promise<void>;

@@ -1,5 +1,5 @@
 import os from "node:os";
-import type { ChangedFile, CodexHandoff, CodexThreadSummary, CommitDetails, CommitSummary, CreateCommentInput, DiffOptions, DiffPayload, ReviewComment, SessionSummary } from "../../shared/types.js";
+import type { ChangedFile, CodexHandoff, CodexThreadSummary, CommitDetails, CommitSummary, CreateCommentInput, DiffOptions, DiffPayload, ReviewComment, SessionSummary, UpdateCommentInput } from "../../shared/types.js";
 import { codexThreadProjectName, isCodexChatCwd } from "../../shared/codex.js";
 import { GitService } from "./GitService.js";
 import { ReviewStore } from "./ReviewStore.js";
@@ -96,6 +96,14 @@ export class ReviewApp {
       sessionId: this.sessionId,
       ...input,
     });
+  }
+
+  updateComment(input: UpdateCommentInput): ReviewComment {
+    return this.store.updateComment(this.sessionId, input.id, input.body);
+  }
+
+  deleteComment(id: string): void {
+    this.store.deleteComment(this.sessionId, id);
   }
 
   codexHandoff(): CodexHandoff {

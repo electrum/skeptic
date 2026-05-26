@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { CodexThreadSummary, CreateCommentInput, DiffOptions, SkepticApi } from "../shared/types.js";
+import type { CodexThreadSummary, CreateCommentInput, DiffOptions, SkepticApi, UpdateCommentInput } from "../shared/types.js";
 
 const api: SkepticApi = {
   getWindowMode: () => ipcRenderer.invoke("window:mode"),
@@ -14,6 +14,8 @@ const api: SkepticApi = {
   setHunkAccepted: (sha: string, path: string, hunkIndex: number, accepted: boolean) =>
     ipcRenderer.invoke("reviews:hunk", { sha, path, hunkIndex, accepted }),
   createComment: (input: CreateCommentInput) => ipcRenderer.invoke("comments:create", input),
+  updateComment: (input: UpdateCommentInput) => ipcRenderer.invoke("comments:update", input),
+  deleteComment: (id: string) => ipcRenderer.invoke("comments:delete", id),
   listCodexThreads: () => ipcRenderer.invoke("codex:threads:list"),
   openCodexThreadWindow: (thread: CodexThreadSummary) => ipcRenderer.invoke("codex:threads:open", thread),
   copyText: (text: string) => ipcRenderer.invoke("clipboard:write-text", text),

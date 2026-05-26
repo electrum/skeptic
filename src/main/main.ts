@@ -5,7 +5,7 @@ import { GitService } from "./services/GitService.js";
 import { ReviewStore } from "./services/ReviewStore.js";
 import { ReviewApp } from "./services/ReviewApp.js";
 import { CodexService } from "./services/CodexService.js";
-import type { CodexThreadSummary, CreateCommentInput, DiffOptions, SkepticWindowMode } from "../shared/types.js";
+import type { CodexThreadSummary, CreateCommentInput, DiffOptions, SkepticWindowMode, UpdateCommentInput } from "../shared/types.js";
 import type { IpcMainInvokeEvent, MenuItemConstructorOptions } from "electron";
 
 let mainWindow: BrowserWindow | null = null;
@@ -55,6 +55,8 @@ function registerIpc(): void {
     reviewAppFor(event).setHunkAccepted(input.sha, input.path, input.hunkIndex, input.accepted);
   });
   ipcMain.handle("comments:create", (event, input: CreateCommentInput) => reviewAppFor(event).createComment(input));
+  ipcMain.handle("comments:update", (event, input: UpdateCommentInput) => reviewAppFor(event).updateComment(input));
+  ipcMain.handle("comments:delete", (event, id: string) => reviewAppFor(event).deleteComment(id));
   ipcMain.handle("codex:threads:list", async () => filterThreadsWithChanges(await codexService.listThreads()));
   ipcMain.handle("codex:threads:open", async (event, thread: CodexThreadSummary) => {
     await openCodexThreadWindow(thread);
