@@ -796,7 +796,7 @@ function App() {
                 </span>
                 <span className="badge-row">
                   <span className={`badge ${commit.reviewed ? "green" : "amber"}`}>{commit.reviewed ? "reviewed" : "needs review"}</span>
-                  <span className="badge blue">{commit.commentCount} comments</span>
+                  <span className={commentBadgeClass(commit.commentCount)}>{formatCommentCount(commit.commentCount)}</span>
                 </span>
               </button>
             ))}
@@ -1812,7 +1812,7 @@ function ReviewFileTree({
         <div className="file-summary">
           <span className={`badge ${selectedFile.reviewed ? "green" : "amber"}`}>{selectedFile.reviewed ? "reviewed" : "open"}</span>
           <span className="badge blue">+{selectedFile.additions} -{selectedFile.deletions}</span>
-          <span className="badge blue">{selectedFile.commentCount} comments</span>
+          <span className={commentBadgeClass(selectedFile.commentCount)}>{formatCommentCount(selectedFile.commentCount)}</span>
         </div>
       )}
     </>
@@ -2075,6 +2075,12 @@ function ReviewAnnotation({
     }
   }, [annotation.kind, draftKey, commentKey]);
 
+  function handleSaveShortcut(event: React.KeyboardEvent<HTMLTextAreaElement>, save: () => void) {
+    if (!event.metaKey || event.key !== "Enter" || body.trim() === "") return;
+    event.preventDefault();
+    save();
+  }
+
   if (annotation.kind === "comment") {
     if (editingComment) {
       return (
@@ -2090,6 +2096,7 @@ function ReviewAnnotation({
           </div>
           <textarea
             autoFocus
+            onKeyDown={(event) => handleSaveShortcut(event, () => onCommentUpdate(annotation.comment, body))}
             onChange={(event) => setBody(event.target.value)}
             rows={3}
             value={body}
@@ -2135,6 +2142,7 @@ function ReviewAnnotation({
       </div>
       <textarea
         autoFocus
+        onKeyDown={(event) => handleSaveShortcut(event, () => onSave(body))}
         onChange={(event) => setBody(event.target.value)}
         placeholder="Leave a review comment"
         rows={4}
@@ -2451,6 +2459,14 @@ function formatReviewStatus(status: ReviewComment["status"]): string {
     sent: "Sent",
   };
   return labels[status];
+}
+
+function formatCommentCount(count: number): string {
+  return `${count} ${count === 1 ? "comment" : "comments"}`;
+}
+
+function commentBadgeClass(count: number): string {
+  return count === 0 ? "badge muted" : "badge blue";
 }
 
 function toCodeViewItems(

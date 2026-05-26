@@ -737,6 +737,7 @@ h2 {
 .badge.green { background: var(--green); color: var(--green-text); }
 .badge.amber { background: var(--amber); color: var(--amber-text); }
 .badge.blue { background: var(--blue); color: var(--blue-text); }
+.badge.muted { background: var(--control); color: var(--muted-dim); }
 
 .viewed-toggle {
   align-items: center;
