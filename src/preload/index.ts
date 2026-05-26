@@ -18,6 +18,11 @@ const api: SkepticApi = {
   openCodexThreadWindow: (thread: CodexThreadSummary) => ipcRenderer.invoke("codex:threads:open", thread),
   copyText: (text: string) => ipcRenderer.invoke("clipboard:write-text", text),
   copyCodexHandoff: () => ipcRenderer.invoke("codex:copy-handoff"),
+  onOpenChatPicker: (callback: () => void) => {
+    const listener = () => callback();
+    ipcRenderer.on("chat-picker:open", listener);
+    return () => ipcRenderer.removeListener("chat-picker:open", listener);
+  },
   onOpenSettings: (callback: () => void) => {
     const listener = () => callback();
     ipcRenderer.on("settings:open", listener);

@@ -15,6 +15,7 @@ const codexService = new CodexService();
 const windowReviewApps = new Map<number, ReviewApp>();
 const windowCodexThreads = new Map<number, CodexThreadSummary>();
 const windowModes = new Map<number, SkepticWindowMode>();
+const reviewWindowsByThreadId = new Map<string, BrowserWindow>();
 const appName = "Skeptic";
 const reviewWindowMinWidth = 1640;
 const reviewWindowMinHeight = 720;
@@ -51,9 +52,9 @@ function registerIpc(): void {
     reviewAppFor(event).setHunkAccepted(input.sha, input.path, input.hunkIndex, input.accepted);
   });
   ipcMain.handle("comments:create", (event, input: CreateCommentInput) => reviewAppFor(event).createComment(input));
-  ipcMain.handle("codex:threads:list", () => codexService.listThreads());
+  ipcMain.handle("codex:threads:list", async () => filterThreadsWithChanges(await codexService.listThreads()));
   ipcMain.handle("codex:threads:open", async (event, thread: CodexThreadSummary) => {
-    await createReviewWindow(thread);
+    await openCodexThreadWindow(thread);
     if (windowModes.get(event.sender.id) === "picker") {
       BrowserWindow.fromWebContents(event.sender)?.close();
     }
@@ -71,12 +72,13 @@ function registerIpc(): void {
 async function createReviewWindow(codexThread: CodexThreadSummary): Promise<void> {
   const git = await GitService.create(codexThread.cwd);
   const reviewApp = await ReviewApp.create(git, reviewStore, defaultBaseRef);
+  const title = reviewWindowTitle(codexThread);
   const window = new BrowserWindow({
     width: reviewWindowMinWidth,
     height: 900,
     minWidth: reviewWindowMinWidth,
     minHeight: reviewWindowMinHeight,
-    title: appName,
+    title,
     backgroundColor: "#0a0a0a",
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 18, y: 19 },
@@ -87,11 +89,14 @@ async function createReviewWindow(codexThread: CodexThreadSummary): Promise<void
       nodeIntegration: false,
     },
   });
+  window.setTitle(title);
   window.setMinimumSize(reviewWindowMinWidth, reviewWindowMinHeight);
   enforceMinimumWindowSize(window, reviewWindowMinWidth, reviewWindowMinHeight);
   windowReviewApps.set(window.webContents.id, reviewApp);
   windowCodexThreads.set(window.webContents.id, codexThread);
+  reviewWindowsByThreadId.set(codexThread.id, window);
   await loadWindow(window, "review");
+  installApplicationMenu();
 }
 
 async function createPickerWindow(): Promise<void> {
@@ -138,11 +143,17 @@ async function loadWindow(window: BrowserWindow, mode: SkepticWindowMode): Promi
   mainWindow = window;
   const webContentsId = window.webContents.id;
   windowModes.set(webContentsId, mode);
+  window.on("focus", installApplicationMenu);
   window.on("closed", () => {
     windowReviewApps.delete(webContentsId);
+    const codexThread = windowCodexThreads.get(webContentsId);
+    if (codexThread && reviewWindowsByThreadId.get(codexThread.id) === window) {
+      reviewWindowsByThreadId.delete(codexThread.id);
+    }
     windowCodexThreads.delete(webContentsId);
     windowModes.delete(webContentsId);
     if (mainWindow === window) mainWindow = null;
+    installApplicationMenu();
     if (mode === "review" && !isQuitting && noReviewWindowsOpen()) {
       queueMicrotask(() => {
         if (!isQuitting && noReviewWindowsOpen() && BrowserWindow.getAllWindows().length === 0) {
@@ -206,6 +217,40 @@ function reviewAppFor(event: IpcMainInvokeEvent): ReviewApp {
   return reviewApp;
 }
 
+async function openCodexThreadWindow(thread: CodexThreadSummary): Promise<void> {
+  const existingWindow = reviewWindowsByThreadId.get(thread.id);
+  if (existingWindow && !existingWindow.isDestroyed()) {
+    if (existingWindow.isMinimized()) existingWindow.restore();
+    existingWindow.show();
+    existingWindow.focus();
+    return;
+  }
+  reviewWindowsByThreadId.delete(thread.id);
+  await createReviewWindow(thread);
+}
+
+async function filterThreadsWithChanges(threads: CodexThreadSummary[]): Promise<CodexThreadSummary[]> {
+  const candidates: CodexThreadSummary[] = [];
+  for (const thread of threads) {
+    if (await threadHasChanges(thread)) candidates.push(thread);
+  }
+  return candidates;
+}
+
+async function threadHasChanges(thread: CodexThreadSummary): Promise<boolean> {
+  try {
+    const git = await GitService.create(thread.cwd);
+    const baseRef = defaultBaseRef ?? await git.defaultBase();
+    return (await git.commits(baseRef)).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+function reviewWindowTitle(thread: CodexThreadSummary): string {
+  return [thread.project, thread.title].filter(Boolean).join(" - ");
+}
+
 function installApplicationMenu(): void {
   const template: MenuItemConstructorOptions[] = [
     {
@@ -230,7 +275,15 @@ function installApplicationMenu(): void {
     },
     {
       label: "File",
-      submenu: [{ role: "close" }],
+      submenu: [
+        {
+          label: "Open Chat...",
+          accelerator: "Command+O",
+          click: openChatPickerForFocusedWindow,
+        },
+        { type: "separator" },
+        { role: "close" },
+      ],
     },
     {
       label: "Edit",
@@ -258,12 +311,7 @@ function installApplicationMenu(): void {
     },
     {
       label: "Window",
-      submenu: [
-        { role: "minimize" },
-        { role: "zoom" },
-        { type: "separator" },
-        { role: "front" },
-      ],
+      submenu: windowMenuItems(),
     },
   ];
 
@@ -273,4 +321,41 @@ function installApplicationMenu(): void {
 function openSettingsForFocusedWindow(): void {
   const window = BrowserWindow.getFocusedWindow() ?? mainWindow;
   window?.webContents.send("settings:open");
+}
+
+function openChatPickerForFocusedWindow(): void {
+  const window = BrowserWindow.getFocusedWindow() ?? mainWindow;
+  window?.webContents.send("chat-picker:open");
+}
+
+function windowMenuItems(): MenuItemConstructorOptions[] {
+  const items: MenuItemConstructorOptions[] = [
+    { role: "minimize" },
+    { role: "zoom" },
+  ];
+  const reviewWindows = Array.from(reviewWindowsByThreadId.entries())
+    .map(([threadId, window]) => ({ threadId, window, thread: windowCodexThreads.get(window.webContents.id) }))
+    .filter((entry) => entry.thread && !entry.window.isDestroyed())
+    .sort((left, right) => reviewWindowTitle(left.thread!).localeCompare(reviewWindowTitle(right.thread!)));
+
+  if (reviewWindows.length > 0) {
+    items.push({ type: "separator" });
+    for (const { threadId, window, thread } of reviewWindows) {
+      items.push({
+        checked: BrowserWindow.getFocusedWindow()?.id === window.id,
+        label: reviewWindowTitle(thread!),
+        type: "checkbox",
+        click: () => {
+          const target = reviewWindowsByThreadId.get(threadId);
+          if (!target || target.isDestroyed()) return;
+          if (target.isMinimized()) target.restore();
+          target.show();
+          target.focus();
+        },
+      });
+    }
+  }
+
+  items.push({ type: "separator" }, { role: "front" });
+  return items;
 }

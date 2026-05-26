@@ -310,6 +310,13 @@ function App() {
     }
   }
 
+  async function toggleTopVisibleFileViewed() {
+    if (!activeCommit) return;
+    const file = topVisibleDiffFile(activeCommit.files);
+    if (!file) return;
+    await setFileViewed(file.path, !file.reviewed);
+  }
+
   async function setFileViewed(path: string, reviewed: boolean) {
     if (!selectedCommit || selectedCommit.sha !== selectedCommitShaRef.current) return;
     const commitSha = selectedCommit.sha;
@@ -631,6 +638,42 @@ function App() {
     };
   }, [chatPickerOpen]);
 
+  useEffect(() => window.skeptic.onOpenChatPicker(() => {
+    if (windowMode === "review") void openChatPicker();
+  }), [windowMode]);
+
+  useEffect(() => {
+    if (windowMode !== "review") return;
+
+    function handleReviewKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (chatPickerOpen) return;
+      if (shouldIgnoreReviewShortcut(event.target)) return;
+
+      switch (event.key.toLowerCase()) {
+        case "j":
+          event.preventDefault();
+          selectCommitByOffset(1);
+          break;
+        case "k":
+          event.preventDefault();
+          selectCommitByOffset(-1);
+          break;
+        case "c":
+          event.preventDefault();
+          void toggleCommit();
+          break;
+        case "v":
+          event.preventDefault();
+          void toggleTopVisibleFileViewed();
+          break;
+      }
+    }
+
+    document.addEventListener("keydown", handleReviewKeyDown);
+    return () => document.removeEventListener("keydown", handleReviewKeyDown);
+  }, [activeCommit, chatPickerOpen, commits, selectedCommit, selectedCommitSha, windowMode]);
+
   useEffect(() => {
     document.documentElement.dataset.appTheme = appTheme;
   }, [appTheme]);
@@ -940,8 +983,58 @@ function CodexChatPicker({
   openingThreadId: string | null;
   selectedThreadId: string | null;
 }) {
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const openableThreads = useMemo(() => codexThreads.filter((thread) => thread.available), [codexThreads]);
+  const defaultActiveThreadId = useMemo(
+    () => openableThreads.find((thread) => thread.id !== selectedThreadId)?.id ?? openableThreads[0]?.id ?? null,
+    [openableThreads, selectedThreadId],
+  );
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(defaultActiveThreadId);
+
+  useEffect(() => {
+    pickerRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    setActiveThreadId((current) => (
+      current && openableThreads.some((thread) => thread.id === current) ? current : defaultActiveThreadId
+    ));
+  }, [defaultActiveThreadId, openableThreads]);
+
+  function moveActiveThread(offset: number) {
+    if (openableThreads.length === 0) return;
+    const currentIndex = openableThreads.findIndex((thread) => thread.id === activeThreadId);
+    const startIndex = currentIndex === -1 ? 0 : currentIndex;
+    const nextIndex = clamp(startIndex + offset, 0, openableThreads.length - 1);
+    setActiveThreadId(openableThreads[nextIndex].id);
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      moveActiveThread(1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      moveActiveThread(-1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setActiveThreadId(openableThreads[0]?.id ?? null);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setActiveThreadId(openableThreads.at(-1)?.id ?? null);
+    } else if (event.key === "Enter" && event.target === event.currentTarget) {
+      const activeThread = openableThreads.find((thread) => thread.id === activeThreadId);
+      if (activeThread && openingThreadId === null) {
+        event.preventDefault();
+        onOpenThread(activeThread);
+      }
+    }
+  }
+
   return (
-    <div className="chat-picker" role="menu" aria-label="Codex chat">
+    <div className="chat-picker" role="menu" aria-label="Codex chat" onKeyDown={handleKeyDown} ref={pickerRef} tabIndex={-1}>
       <div className="chat-picker-header">
         <strong>Recent Codex Chats</strong>
         <button className="icon-button chat-picker-close" type="button" title="Close Codex chat picker" aria-label="Close Codex chat picker" onClick={onClose}>
@@ -957,10 +1050,14 @@ function CodexChatPicker({
         <div className="chat-list">
           {codexThreads.map((thread) => (
             <button
-              className={`chat-row ${thread.id === selectedThreadId ? "selected" : ""} ${!thread.available ? "unavailable" : ""}`}
+              aria-current={thread.id === selectedThreadId ? "true" : undefined}
+              className={`chat-row ${thread.id === activeThreadId ? "active" : ""} ${thread.id === selectedThreadId ? "current" : ""} ${!thread.available ? "unavailable" : ""}`}
               disabled={openingThreadId !== null || !thread.available}
               key={thread.id}
               onClick={() => onOpenThread(thread)}
+              onMouseEnter={() => {
+                if (thread.available) setActiveThreadId(thread.id);
+              }}
               role="menuitem"
               title={!thread.available && thread.unavailableReason ? `${thread.unavailableReason}: ${thread.cwd}` : undefined}
               type="button"
@@ -1870,6 +1967,7 @@ function DiffsCodeView({
           <FileHeaderCollapseButton
             collapsed={collapsed}
             onToggle={() => onFileCollapseChange(file.path, !collapsed)}
+            path={file.path}
           />
         );
       }}
@@ -2148,9 +2246,11 @@ function ViewedHeaderCheckbox({
 function FileHeaderCollapseButton({
   collapsed,
   onToggle,
+  path,
 }: {
   collapsed: boolean;
   onToggle(): void;
+  path: string;
 }) {
   const label = collapsed ? "Expand file" : "Collapse file";
   return (
@@ -2158,6 +2258,7 @@ function FileHeaderCollapseButton({
       aria-label={label}
       aria-pressed={collapsed}
       className={collapsed ? "file-header-collapse collapsed" : "file-header-collapse"}
+      data-review-file-path={path}
       onClick={(event) => {
         event.stopPropagation();
         onToggle();
@@ -2479,6 +2580,33 @@ function fileCollapseControlState(
     return { action: "expand", title: hasCollapsedUnviewed ? "Expand unviewed files" : "Expand all files" };
   }
   return { action: "collapse", title: hasExpandedViewed ? "Collapse viewed files" : "Collapse all files" };
+}
+
+function topVisibleDiffFile(files: ChangedFile[]): ChangedFile | null {
+  const scroller = document.querySelector<HTMLElement>(".diff-code-view");
+  const root: ParentNode = scroller ?? document;
+  const markers = Array.from(root.querySelectorAll<HTMLElement>("[data-review-file-path]"))
+    .map((marker) => ({
+      path: marker.dataset.reviewFilePath ?? "",
+      rect: marker.getBoundingClientRect(),
+    }))
+    .filter((marker) => marker.path.length > 0)
+    .sort((left, right) => left.rect.top - right.rect.top);
+  if (markers.length === 0) return files[0] ?? null;
+
+  const scrollerRect = scroller?.getBoundingClientRect();
+  const viewportTop = scrollerRect?.top ?? 0;
+  const viewportBottom = scrollerRect?.bottom ?? window.innerHeight;
+  const topSlack = 4;
+  const currentMarker = markers.filter((marker) => marker.rect.top <= viewportTop + topSlack).at(-1)
+    ?? markers.find((marker) => marker.rect.bottom >= viewportTop && marker.rect.top <= viewportBottom)
+    ?? markers[0];
+  return files.find((file) => file.path === currentMarker.path) ?? null;
+}
+
+function shouldIgnoreReviewShortcut(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return Boolean(target.closest("input, textarea, select, [contenteditable='true'], [contenteditable='plaintext-only'], .chat-picker, .config-panel"));
 }
 
 function fileForDiff(fileByPath: Map<string, ChangedFile>, name: string, previousName?: string): ChangedFile | null {
