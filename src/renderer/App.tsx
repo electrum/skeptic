@@ -1942,7 +1942,7 @@ function DiffsCodeView({
       behavior: "instant",
     });
     viewer?.render(true);
-  }, [diff, scrollToPath]);
+  }, [diff?.sha, scrollToPath]);
 
   useEffect(() => {
     setSelectedLines(null);
