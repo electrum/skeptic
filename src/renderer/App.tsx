@@ -1968,7 +1968,13 @@ function DiffsCodeView({
     const path = pathForItem(item);
     if (!path) return false;
     const normalizedRange = normalizeSelectedLineRange(range);
-    if (!normalizedRange) return false;
+    if (!normalizedRange) {
+      const side = range.endSide ?? range.side;
+      if (!side || !Number.isSafeInteger(range.end) || range.end < 1) return false;
+      clearLineSelection();
+      onOpenDraft(path, range.end, range.end, side === "deletions" ? "old" : "new", "");
+      return true;
+    }
     clearLineSelection();
     onOpenDraft(
       path,
@@ -2056,7 +2062,7 @@ function DiffsCodeView({
         hunkSeparators: "line-info",
         layout: { gap: 0, paddingBottom: 0, paddingTop: 0 },
         lineDiffType,
-        lineHoverHighlight: "both",
+        lineHoverHighlight: "number",
         onGutterUtilityClick: (range, context) => {
           if (context.type !== "diff") return;
           ignoreNextSelectionEndRef.current = openRangeDraft(context.item, range);
@@ -2504,7 +2510,8 @@ function FileHeaderCollapseButton({
 }
 
 function normalizeSelectedLineRange(range: CodeViewLineSelection["range"]): { lineStart: number; lineEnd: number; side: "additions" | "deletions" } | null {
-  const side = range.side ?? range.endSide ?? "additions";
+  const side = range.side ?? range.endSide;
+  if (!side) return null;
   const endSide = range.endSide ?? range.side ?? side;
   if (side !== endSide) return null;
   return {
