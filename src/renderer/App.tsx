@@ -1953,14 +1953,7 @@ function DiffsCodeView({
   useEffect(() => {
     if (!diff || !draftComment) return;
     const frame = window.requestAnimationFrame(() => {
-      codeViewRef.current?.scrollTo({
-        type: "line",
-        id: codeViewItemId(diff.sha, draftComment.path),
-        lineNumber: draftComment.lineStart,
-        side: draftComment.side === "old" ? "deletions" : "additions",
-        align: "center",
-        behavior: "instant",
-      });
+      scrollDraftIntoViewIfNeeded(codeViewRef.current, diff.sha, draftComment);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [diff, draftComment]);
@@ -2488,6 +2481,53 @@ function diffLineRow(root: Element | ShadowRoot, side: "old" | "new", lineNumber
   const expectedType = side === "old" ? "change-deletion" : "change-addition";
   const rows = Array.from(root.querySelectorAll<HTMLElement>(`[data-line="${lineNumber}"]`));
   return rows.find((row) => row.dataset.lineType === expectedType) ?? rows.find((row) => row.dataset.lineType?.startsWith("change-")) ?? rows[0] ?? null;
+}
+
+function scrollDraftIntoViewIfNeeded(codeView: CodeViewHandle<CodeReviewAnnotation> | null, sha: string, draft: DraftComment): void {
+  if (!codeView) return;
+  const scroller = codeView?.getInstance()?.getContainerElement();
+  if (!scroller) return;
+  const draftGeometry = draftCommentGeometry(codeView, scroller, sha, draft);
+  if (!draftGeometry) return;
+
+  const bottomPadding = 16;
+  const overflowBottom = draftGeometry.annotationBottom + bottomPadding - draftGeometry.scrollerRect.bottom;
+  if (overflowBottom <= 0) return;
+
+  scroller.scrollTo({
+    top: scroller.scrollTop + overflowBottom,
+    behavior: "instant",
+  });
+}
+
+function draftCommentGeometry(
+  codeView: CodeViewHandle<CodeReviewAnnotation>,
+  scroller: HTMLElement,
+  sha: string,
+  draft: DraftComment,
+): { annotationBottom: number; scrollerRect: DOMRect } | null {
+  const { lineRow } = draftCommentLine(codeView, sha, draft) ?? {};
+  if (!lineRow) return null;
+  const annotationRow =
+    lineRow.nextElementSibling instanceof HTMLElement && lineRow.nextElementSibling.matches("[data-line-annotation]")
+      ? lineRow.nextElementSibling
+      : null;
+  const annotationRect = annotationRow?.getBoundingClientRect();
+  const lineRect = lineRow.getBoundingClientRect();
+
+  return {
+    annotationBottom: annotationRect?.bottom ?? lineRect.bottom,
+    scrollerRect: scroller.getBoundingClientRect(),
+  };
+}
+
+function draftCommentLine(codeView: CodeViewHandle<CodeReviewAnnotation>, sha: string, draft: DraftComment): { lineRow: HTMLElement } | null {
+  const itemId = codeViewItemId(sha, draft.path);
+  const renderedItem = codeView.getInstance()?.getRenderedItems().find((item) => item.id === itemId);
+  const shadowRoot = renderedItem?.element.shadowRoot;
+  if (!shadowRoot) return null;
+  const lineRow = diffLineRow(shadowRoot, draft.side, draft.lineStart);
+  return lineRow ? { lineRow } : null;
 }
 
 function ViewedHeaderCheckbox({
