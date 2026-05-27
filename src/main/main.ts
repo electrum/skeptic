@@ -69,7 +69,7 @@ function registerIpc(): void {
     clipboard.writeText(text);
   });
   ipcMain.handle("codex:copy-handoff", async (event) => {
-    const handoff = reviewAppFor(event).codexHandoff();
+    const handoff = await reviewAppFor(event).codexHandoff();
     clipboard.writeText(handoff.payload);
     const threadId = windowCodexThreads.get(event.sender.id)?.id ?? null;
     if (!threadId) return { ...handoff, focusedThread: false };

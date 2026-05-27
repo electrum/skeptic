@@ -106,12 +106,12 @@ export class ReviewApp {
     this.store.deleteComment(this.sessionId, id);
   }
 
-  codexHandoff(): CodexHandoff {
+  async codexHandoff(): Promise<CodexHandoff> {
     const comments = this.store.comments(this.sessionId).filter((comment) => comment.status !== "resolved");
     return {
       commentCount: comments.length,
       focusedThread: false,
-      payload: buildCodexHandoffJsonLines(comments),
+      payload: await buildCodexHandoffJsonLines(comments, this.git),
     };
   }
 
@@ -131,16 +131,88 @@ export class ReviewApp {
   }
 }
 
-function buildCodexHandoffJsonLines(comments: ReviewComment[]): string {
+async function buildCodexHandoffJsonLines(comments: ReviewComment[], git: GitService): Promise<string> {
+  const subjects = await subjectsByCommit(comments, git);
+  const patches = await patchesByCommentTarget(comments, git);
   const lines = comments.map((comment) => {
+    const selectedText = typeof comment.context.selectedText === "string" ? comment.context.selectedText : "";
+    const patch = patches.get(commentTargetKey(comment.commitSha, comment.path)) ?? "";
+    const diffHunk = hunkForComment(patch, comment);
+    const targetCommitSubject = subjects.get(comment.commitSha) ?? "";
     return JSON.stringify({
       commit: comment.commitSha,
       path: comment.path,
       side: comment.side,
       line: comment.lineStart,
       ...(comment.lineEnd !== comment.lineStart ? { endLine: comment.lineEnd } : {}),
+      ...(selectedText ? { selected_text: selectedText } : {}),
+      ...(diffHunk ? { diff_hunk: diffHunk } : {}),
+      ...(targetCommitSubject ? { target_commit_subject: targetCommitSubject } : {}),
       body: comment.body,
     });
   });
   return lines.length > 0 ? `${lines.join("\n")}\n` : "";
+}
+
+async function subjectsByCommit(comments: ReviewComment[], git: GitService): Promise<Map<string, string>> {
+  const commits = [...new Set(comments.map((comment) => comment.commitSha))];
+  const entries = await Promise.all(commits.map(async (sha) => [sha, await git.commitSubject(sha)] as const));
+  return new Map(entries);
+}
+
+async function patchesByCommentTarget(comments: ReviewComment[], git: GitService): Promise<Map<string, string>> {
+  const targets = [...new Map(comments.map((comment) => [
+    commentTargetKey(comment.commitSha, comment.path),
+    { commitSha: comment.commitSha, path: comment.path },
+  ])).values()];
+  const entries = await Promise.all(targets.map(async (target) => [
+    commentTargetKey(target.commitSha, target.path),
+    await git.diff(target.commitSha, target.path),
+  ] as const));
+  return new Map(entries);
+}
+
+function commentTargetKey(commitSha: string, path: string): string {
+  return `${commitSha}\0${path}`;
+}
+
+function hunkForComment(patch: string, comment: ReviewComment): string {
+  const lines = patch.split("\n");
+  for (let index = 0; index < lines.length; index += 1) {
+    const header = parseHunkHeader(lines[index]);
+    if (!header) continue;
+
+    let nextIndex = index + 1;
+    while (nextIndex < lines.length && !lines[nextIndex].startsWith("@@ ") && !lines[nextIndex].startsWith("diff --git ")) {
+      nextIndex += 1;
+    }
+
+    const range = comment.side === "old" ? header.oldRange : header.newRange;
+    if (rangesIntersect(comment.lineStart, comment.lineEnd, range.start, range.end)) {
+      return lines.slice(index, nextIndex).join("\n");
+    }
+  }
+  return "";
+}
+
+function parseHunkHeader(line: string): { oldRange: LineRange; newRange: LineRange } | null {
+  const match = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+  if (!match) return null;
+  return {
+    oldRange: lineRange(Number(match[1]), match[2] ? Number(match[2]) : 1),
+    newRange: lineRange(Number(match[3]), match[4] ? Number(match[4]) : 1),
+  };
+}
+
+function lineRange(start: number, count: number): LineRange {
+  return { start, end: count === 0 ? start : start + count - 1 };
+}
+
+function rangesIntersect(leftStart: number, leftEnd: number, rightStart: number, rightEnd: number): boolean {
+  return leftStart <= rightEnd && rightStart <= leftEnd;
+}
+
+interface LineRange {
+  start: number;
+  end: number;
 }

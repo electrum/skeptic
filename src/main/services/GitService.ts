@@ -94,6 +94,11 @@ export class GitService {
     };
   }
 
+  async commitSubject(sha: string): Promise<string> {
+    if (sha === WORKTREE_CHANGE_SHA) return "Working tree changes";
+    return (await this.git.raw(["show", "-s", "--format=%s", sha])).trim();
+  }
+
   async patchId(sha: string): Promise<string> {
     if (sha === WORKTREE_CHANGE_SHA) return this.worktreePatchId();
 
