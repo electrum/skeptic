@@ -133,14 +133,12 @@ export class ReviewApp {
 
 function buildCodexHandoffJsonLines(comments: ReviewComment[]): string {
   const lines = comments.map((comment) => {
-    const selectedText = typeof comment.context.selectedText === "string" ? comment.context.selectedText : "";
     return JSON.stringify({
       commit: comment.commitSha,
       path: comment.path,
       side: comment.side,
       line: comment.lineStart,
       ...(comment.lineEnd !== comment.lineStart ? { endLine: comment.lineEnd } : {}),
-      ...(selectedText ? { code: selectedText } : {}),
       body: comment.body,
     });
   });
