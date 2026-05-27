@@ -1950,7 +1950,7 @@ function IconFlattenDirectories(props: SVGProps<SVGSVGElement>) {
 function IconCollapseAll(props: SVGProps<SVGSVGElement>) {
   return (
     <IconSvg {...props}>
-      <path d="M4.53 2.47a.75.75 0 0 0-1.06 1.06l4 4a.75.75 0 0 0 1.06 0l4-4a.75.75 0 1 0-1.06-1.06L8 5.94zM11.47 13.53a.75.75 0 1 0 1.06-1.06l-4-4a.75.75 0 0 0-1.06 0l-4 4a.75.75 0 1 0 1.06 1.06L8 10.06z" />
+      <path d="M11.47 1.47a.75.75 0 1 1 1.06 1.06l-4 4a.75.75 0 0 1-1.06 0l-4-4a.75.75 0 0 1 1.06-1.06L8 4.94zM7.526 9.418a.75.75 0 0 1 1.004.052l4 4a.75.75 0 1 1-1.06 1.06L8 11.06l-3.47 3.47a.75.75 0 1 1-1.06-1.06l4-4z" />
     </IconSvg>
   );
 }
