@@ -60,6 +60,8 @@ const defaultFontFamilyOption: SettingOption<DiffFontFamily> = {
 };
 const defaultFontSize: DiffFontSize = "14px";
 const defaultLineHeight: DiffLineHeight = "25px";
+const contextExpansionLineCount = 25;
+const diffVirtualizationHunkLineCount = 128;
 const appSettingsStorageKey = "skeptic:appSettings:v1";
 
 const themeOptions: SettingOption<ThemeTypes>[] = [
@@ -1287,6 +1289,11 @@ function booleanValue(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
+function cssPixelNumber(value: string, fallback: number): number {
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
 function readInitialFilePaneWidth(): number {
   const stored = Number(window.localStorage.getItem("skeptic:filePaneWidth"));
   return clamp(Number.isFinite(stored) && stored > 0 ? stored : defaultFilePaneWidth, minFilePaneWidth, maxFilePaneWidth);
@@ -1932,6 +1939,10 @@ function DiffsCodeView({
     "--diffs-font-size": diffFontSize,
     "--diffs-line-height": diffLineHeight,
   } as CSSProperties;
+  const codeViewItemMetrics = useMemo(() => ({
+    hunkLineCount: diffVirtualizationHunkLineCount,
+    lineHeight: cssPixelNumber(diffLineHeight, cssPixelNumber(defaultLineHeight, 25)),
+  }), [diffLineHeight]);
 
   useEffect(() => {
     if (!diff) return;
@@ -2067,8 +2078,10 @@ function DiffsCodeView({
         disableLineNumbers: !showLineNumbers,
         enableGutterUtility: true,
         enableLineSelection: true,
+        expansionLineCount: contextExpansionLineCount,
         expandUnchanged,
         hunkSeparators: "line-info",
+        itemMetrics: codeViewItemMetrics,
         layout: { gap: 0, paddingBottom: 0, paddingTop: 0 },
         lineDiffType,
         lineHoverHighlight: "number",
