@@ -1,4 +1,4 @@
-import { type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type SVGProps, useEffect, useMemo, useRef, useState } from "react";
+import { type ButtonHTMLAttributes, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type SVGProps, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import { processFile, type CodeViewLineSelection, type DiffIndicators, type DiffsThemeNames, type FileDiffMetadata, type Hunk } from "@pierre/diffs";
@@ -63,6 +63,7 @@ const defaultFontSize: DiffFontSize = "14px";
 const defaultLineHeight: DiffLineHeight = "25px";
 const contextExpansionLineCount = 10;
 const diffVirtualizationHunkLineCount = 128;
+const iconTooltipDelayMs = 220;
 const appSettingsStorageKey = "skeptic:appSettings:v1";
 
 const themeOptions: SettingOption<ThemeTypes>[] = [
@@ -882,16 +883,13 @@ function App() {
           <div className="pane-header">
             <h2>Commit</h2>
             <div className="pane-header-actions">
-              <button
-                aria-label={flattenEmptyDirectories ? "Show full directory hierarchy" : "Flatten empty directories"}
+              <IconButton
                 aria-pressed={flattenEmptyDirectories}
-                className="icon-button"
+                label={flattenEmptyDirectories ? "Show full directory hierarchy" : "Flatten empty directories"}
                 onClick={() => setFlattenEmptyDirectories((current) => !current)}
-                title={flattenEmptyDirectories ? "Show full directory hierarchy" : "Flatten empty directories"}
-                type="button"
               >
                 <IconFlattenDirectories />
-              </button>
+              </IconButton>
               <label className={`viewed-toggle ${activeCommit?.reviewed ? "checked" : ""} ${!activeCommit ? "disabled" : ""}`}>
                 <input
                   checked={activeCommit?.reviewed ?? false}
@@ -1139,9 +1137,9 @@ function CodexChatPicker({
     <div className="chat-picker" role="menu" aria-label="Codex chat" onKeyDown={handleKeyDown} ref={pickerRef} tabIndex={-1}>
       <div className="chat-picker-header">
         <strong>Recent Codex Chats</strong>
-        <button className="icon-button chat-picker-close" type="button" title="Close Codex chat picker" aria-label="Close Codex chat picker" onClick={onClose}>
+        <IconButton className="chat-picker-close" label="Close Codex chat picker" onClick={onClose}>
           <IconClose />
-        </button>
+        </IconButton>
       </div>
       {codexThreadsLoading && codexThreads.length === 0 && <div className="chat-picker-status">Loading chats...</div>}
       {codexThreadsError && <div className="chat-picker-error">{codexThreadsError}</div>}
@@ -1448,7 +1446,7 @@ function CodeViewControls({
   const menuRef = useRef<HTMLDivElement>(null);
   const nextDiffStyle = diffStyle === "split" ? "unified" : "split";
   const diffStyleTitle = diffStyle === "split" ? "Switch to unified view" : "Switch to split view";
-  const javaImportsTitle = hideJavaImports ? "Show Java imports" : "Hide Java imports";
+  const javaImportsTitle = hideJavaImports ? "Include Java import changes" : "Ignore Java import changes";
   const whitespaceTitle = ignoreWhitespace ? "Show whitespace-only changes" : "Ignore whitespace changes";
   const wrapTitle = wrapLines ? "Disable line wrap" : "Enable line wrap";
   const fileCollapseControl = fileCollapseControlState(commitSha, files, collapsedFiles, bulkCollapsePhase);
@@ -1479,30 +1477,30 @@ function CodeViewControls({
 
   return (
     <div className="diff-controls" aria-label="Diff display controls">
-      <button className="icon-button" type="button" title={diffStyleTitle} aria-label={diffStyleTitle} onClick={() => setDiffStyle(nextDiffStyle)}>
+      <IconButton label={diffStyleTitle} onClick={() => setDiffStyle(nextDiffStyle)}>
         {diffStyle === "split" ? <IconDiffSplit /> : <IconDiffUnified />}
-      </button>
-      <button className="icon-button" type="button" disabled={!commitSha} title={whitespaceTitle} aria-label={whitespaceTitle} aria-pressed={ignoreWhitespace} onClick={onToggleIgnoreWhitespace}>
+      </IconButton>
+      <IconButton disabled={!commitSha} label={whitespaceTitle} aria-pressed={ignoreWhitespace} onClick={onToggleIgnoreWhitespace}>
         <IconWhitespace />
-      </button>
-      <button className="icon-button" type="button" disabled={!commitSha} title={javaImportsTitle} aria-label={javaImportsTitle} aria-pressed={hideJavaImports} onClick={onToggleHideJavaImports}>
-        <IconJavaImports />
-      </button>
-      <button className="icon-button" type="button" title={wrapTitle} aria-label={wrapTitle} aria-pressed={wrapLines} onClick={() => setWrapLines(!wrapLines)}>
+      </IconButton>
+      <IconButton label={wrapTitle} aria-pressed={wrapLines} onClick={() => setWrapLines(!wrapLines)}>
         <IconWordWrap />
-      </button>
-      <button className="icon-button" type="button" disabled={!commitSha || files.length === 0} title={fileCollapseControl.title} aria-label={fileCollapseControl.title} onClick={onToggleFileCollapse}>
+      </IconButton>
+      <IconButton disabled={!commitSha} label={javaImportsTitle} aria-pressed={hideJavaImports} onClick={onToggleHideJavaImports}>
+        <IconJavaImports />
+      </IconButton>
+      <IconButton disabled={!commitSha || files.length === 0} label={fileCollapseControl.title} onClick={onToggleFileCollapse}>
         {fileCollapseControl.action === "collapse" ? <IconCollapseAll /> : <IconExpandAll />}
-      </button>
+      </IconButton>
       {hasHunkReviews && (
-        <button className="icon-button" type="button" title="Reset accepted hunks" aria-label="Reset accepted hunks" onClick={onResetHunkReviews}>
+        <IconButton label="Reset accepted hunks" onClick={onResetHunkReviews}>
           <IconUndo />
-        </button>
+        </IconButton>
       )}
       <div className="config-menu-host" ref={menuRef}>
-        <button className="icon-button" type="button" title="Diff settings" aria-label="Diff settings" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+        <IconButton label="Diff settings" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
           <IconGear />
-        </button>
+        </IconButton>
         {menuOpen && (
           <div className="config-panel" role="menu" aria-label="Diff settings" onKeyDown={(event) => {
             if (event.key === "Escape") setMenuOpen(false);
@@ -1665,6 +1663,84 @@ function SettingSwitch({ checked, label, onChange }: { checked: boolean; label: 
   );
 }
 
+type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "title" | "type"> & {
+  label: string;
+};
+
+function IconButton({ children, className, label, onBlur, onClick, onFocus, ...props }: IconButtonProps) {
+  const hostRef = useRef<HTMLSpanElement>(null);
+  const timerRef = useRef<number | null>(null);
+  const tooltipIdRef = useRef(`icon-tooltip-${Math.random().toString(36).slice(2)}`);
+  const [tooltipPosition, setTooltipPosition] = useState<{ left: number; top: number } | null>(null);
+
+  function clearTooltipTimer() {
+    if (timerRef.current === null) return;
+    window.clearTimeout(timerRef.current);
+    timerRef.current = null;
+  }
+
+  function showTooltip() {
+    const host = hostRef.current;
+    if (!host) return;
+    const rect = host.getBoundingClientRect();
+    const left = clamp(rect.left + rect.width / 2, 112, window.innerWidth - 112);
+    setTooltipPosition({ left, top: rect.bottom + 8 });
+  }
+
+  function scheduleTooltip(event: ReactPointerEvent<HTMLSpanElement>) {
+    if (event.pointerType === "touch") return;
+    clearTooltipTimer();
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null;
+      showTooltip();
+    }, iconTooltipDelayMs);
+  }
+
+  function hideTooltip() {
+    clearTooltipTimer();
+    setTooltipPosition(null);
+  }
+
+  useEffect(() => clearTooltipTimer, []);
+
+  return (
+    <span className="icon-tooltip-host" onPointerEnter={scheduleTooltip} onPointerLeave={hideTooltip} ref={hostRef}>
+      <button
+        {...props}
+        aria-describedby={tooltipPosition ? tooltipIdRef.current : undefined}
+        aria-label={label}
+        className={`icon-button${className ? ` ${className}` : ""}`}
+        onBlur={(event) => {
+          hideTooltip();
+          onBlur?.(event);
+        }}
+        onClick={(event) => {
+          hideTooltip();
+          onClick?.(event);
+        }}
+        onFocus={(event) => {
+          showTooltip();
+          onFocus?.(event);
+        }}
+        type="button"
+      >
+        {children}
+      </button>
+      {tooltipPosition && createPortal(
+        <div
+          className="icon-tooltip"
+          id={tooltipIdRef.current}
+          role="tooltip"
+          style={{ left: tooltipPosition.left, top: tooltipPosition.top }}
+        >
+          {label}
+        </div>,
+        document.body,
+      )}
+    </span>
+  );
+}
+
 function IconChoice({ children, label, onClick, selected }: { children: ReactNode; label: string; onClick(): void; selected: boolean }) {
   return (
     <button className={selected ? "icon-choice selected" : "icon-choice"} type="button" aria-label={label} aria-pressed={selected} onClick={onClick}>
@@ -1767,10 +1843,13 @@ function IconWhitespace(props: SVGProps<SVGSVGElement>) {
 
 function IconJavaImports(props: SVGProps<SVGSVGElement>) {
   return (
-    <IconSvg viewBox="0 0 20 20" {...props}>
-      <path d="M4 4.25h8.25a.75.75 0 0 1 0 1.5H4a.75.75 0 0 1 0-1.5M4 8.25h6.25a.75.75 0 0 1 0 1.5H4a.75.75 0 0 1 0-1.5M4 12.25h4.25a.75.75 0 0 1 0 1.5H4a.75.75 0 0 1 0-1.5" />
-      <path d="M14.75 5.25a.75.75 0 0 1 .75.75v6.25a2.5 2.5 0 0 1-5 0 .75.75 0 0 1 1.5 0 1 1 0 0 0 2 0V6a.75.75 0 0 1 .75-.75" />
-      <path d="M16.53 3.47a.75.75 0 0 1 0 1.06l-12 12a.75.75 0 0 1-1.06-1.06l12-12a.75.75 0 0 1 1.06 0" opacity="0.65" />
+    <IconSvg fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" viewBox="0 0 24 24" {...props}>
+      <path d="M8 9h7v5.25A3.75 3.75 0 0 1 11.25 18h-.5A3.75 3.75 0 0 1 7 14.25V10a1 1 0 0 1 1-1Z" />
+      <path d="M15 10h1.4a2.1 2.1 0 0 1 0 4.2H15" />
+      <path d="M6 20h12" />
+      <path d="M9 4.25c-.7.7-.7 1.35 0 2.05" opacity="0.7" />
+      <path d="M12 3.5c-.9.9-.9 1.75 0 2.65" opacity="0.7" />
+      <path d="M15 4.25c-.7.7-.7 1.35 0 2.05" opacity="0.7" />
     </IconSvg>
   );
 }
@@ -2627,21 +2706,19 @@ function FileHeaderCollapseButton({
 }) {
   const label = collapsed ? "Expand file" : "Collapse file";
   return (
-    <button
-      aria-label={label}
+    <IconButton
       aria-pressed={collapsed}
       className={collapsed ? "file-header-collapse collapsed" : "file-header-collapse"}
       data-review-file-path={path}
+      label={label}
       onClick={(event) => {
         event.stopPropagation();
         onToggle();
       }}
       onPointerDown={(event) => event.stopPropagation()}
-      title={label}
-      type="button"
     >
       <IconChevronRight />
-    </button>
+    </IconButton>
   );
 }
 

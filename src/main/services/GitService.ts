@@ -173,41 +173,23 @@ export class GitService {
   }
 
   async diff(sha: string, filePath: string | null, options: DiffOptions = defaultDiffOptions): Promise<string> {
-    const diffOptions = normalizeDiffOptions(options);
-    if (diffOptions.hideJavaImports && !filePath) {
-      const files = await this.changedFiles(sha);
-      const javaPaths = files.filter(isJavaChangedFile).map((file) => file.path);
-      const otherPaths = files.filter((file) => !isJavaChangedFile(file)).map((file) => file.path);
-      const patches = [
-        await this.trackedDiff(sha, otherPaths, diffOptions, false),
-        await this.trackedDiff(sha, javaPaths, diffOptions, true),
-      ];
-      if (sha === WORKTREE_CHANGE_SHA) patches.push(...await this.untrackedFilePatches(null));
-      return patches.filter((patch) => patch.trim()).join("\n");
-    }
-
-    const hideJavaImports = diffOptions.hideJavaImports && filePath !== null && isJavaPath(filePath);
-    const patches = [await this.trackedDiff(sha, filePath ? [filePath] : null, diffOptions, hideJavaImports)];
-    if (sha === WORKTREE_CHANGE_SHA) patches.push(...await this.untrackedFilePatches(filePath));
-    return patches.filter((patch) => patch.trim()).join("\n");
-  }
-
-  private async trackedDiff(sha: string, filePaths: string[] | null, options: DiffOptions, hideJavaImports: boolean): Promise<string> {
-    if (filePaths && filePaths.length === 0) return "";
     if (sha === WORKTREE_CHANGE_SHA) {
       const args = ["diff", "--patch", "--find-renames"];
       if (options.ignoreWhitespace) args.push("--ignore-all-space");
-      if (hideJavaImports) args.push(`--ignore-matching-lines=${javaImportLineRegex}`);
+      if (options.hideJavaImports) args.push(`--ignore-matching-lines=${javaImportLineRegex}`);
       args.push("HEAD");
-      if (filePaths) args.push("--", ...filePaths);
-      return this.git.raw(args);
+      if (filePath) args.push("--", filePath);
+      return [
+        await this.git.raw(args),
+        ...await this.untrackedFilePatches(filePath),
+      ].filter((patch) => patch.trim()).join("\n");
     }
 
     const args = ["show", "--format=", "--find-renames", "--patch"];
     if (options.ignoreWhitespace) args.push("--ignore-all-space");
-    if (hideJavaImports) args.push(`--ignore-matching-lines=${javaImportLineRegex}`);
+    if (options.hideJavaImports) args.push(`--ignore-matching-lines=${javaImportLineRegex}`);
     args.push(sha);
-    if (filePaths) args.push("--", ...filePaths);
+    if (filePath) args.push("--", filePath);
     return this.git.raw(args);
   }
 
@@ -418,19 +400,4 @@ export class GitService {
     if (!contents) return 0;
     return contents.endsWith("\n") ? contents.split("\n").length - 1 : contents.split("\n").length;
   }
-}
-
-function normalizeDiffOptions(options: Partial<DiffOptions> | undefined): DiffOptions {
-  return {
-    hideJavaImports: options?.hideJavaImports ?? defaultDiffOptions.hideJavaImports,
-    ignoreWhitespace: options?.ignoreWhitespace ?? defaultDiffOptions.ignoreWhitespace,
-  };
-}
-
-function isJavaChangedFile(file: ChangedFile): boolean {
-  return isJavaPath(file.path) || (file.oldPath ? isJavaPath(file.oldPath) : false);
-}
-
-function isJavaPath(filePath: string): boolean {
-  return filePath.toLowerCase().endsWith(".java");
 }
