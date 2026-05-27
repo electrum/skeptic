@@ -64,6 +64,7 @@ const defaultLineHeight: DiffLineHeight = "25px";
 const contextExpansionLineCount = 10;
 const diffVirtualizationHunkLineCount = 128;
 const iconTooltipDelayMs = 220;
+const handoffMessageDurationMs = 2200;
 const appSettingsStorageKey = "skeptic:appSettings:v1";
 
 const themeOptions: SettingOption<ThemeTypes>[] = [
@@ -200,6 +201,7 @@ function App() {
   const chatPickerRef = useRef<HTMLDivElement>(null);
   const commitListRef = useRef<HTMLDivElement>(null);
   const selectedCommitShaRef = useRef<string | null>(null);
+  const handoffMessageTimerRef = useRef<number | null>(null);
   const commitLoadVersionRef = useRef(0);
   const fileReviewVersionRef = useRef(new Map<string, number>());
   const appTheme = useResolvedTheme(themeType);
@@ -630,11 +632,19 @@ function App() {
     const handoff = await window.skeptic.copyCodexHandoff({
       commitShas: commits.map((commit) => commit.sha),
     });
+    if (handoffMessageTimerRef.current !== null) {
+      window.clearTimeout(handoffMessageTimerRef.current);
+      handoffMessageTimerRef.current = null;
+    }
     setHandoffMessage(
       handoff.commentCount === 0
         ? "No comments to copy"
         : `${handoff.commentCount} ${handoff.commentCount === 1 ? "comment" : "comments"} copied`,
     );
+    handoffMessageTimerRef.current = window.setTimeout(() => {
+      handoffMessageTimerRef.current = null;
+      setHandoffMessage(null);
+    }, handoffMessageDurationMs);
   }
 
   async function copyTopbarValue(target: TopbarCopyTarget) {
@@ -709,6 +719,12 @@ function App() {
       .catch((unknownError: unknown) => setError(String(unknownError)))
       .finally(() => setReviewLoading(false));
   }, [windowMode]);
+
+  useEffect(() => () => {
+    if (handoffMessageTimerRef.current !== null) {
+      window.clearTimeout(handoffMessageTimerRef.current);
+    }
+  }, []);
 
   useEffect(() => {
     if (windowMode !== "review") return;
