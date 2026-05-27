@@ -5,7 +5,7 @@ const api: SkepticApi = {
   getWindowMode: () => ipcRenderer.invoke("window:mode"),
   getSession: () => ipcRenderer.invoke("session:get"),
   getCommits: () => ipcRenderer.invoke("commits:list"),
-  getCommit: (sha: string) => ipcRenderer.invoke("commits:get", sha),
+  getCommit: (sha: string, options?: DiffOptions) => ipcRenderer.invoke("commits:get", sha, options),
   getDiff: (sha: string, path: string | null, options?: DiffOptions) => ipcRenderer.invoke("diff:get", sha, path, options),
   setCommitReviewed: (sha: string, patchId: string, reviewed: boolean) =>
     ipcRenderer.invoke("reviews:commit", { sha, patchId, reviewed }),

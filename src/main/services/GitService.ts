@@ -8,6 +8,11 @@ export const WORKTREE_CHANGE_SHA = "WORKTREE";
 const defaultDiffOptions: DiffOptions = { hideJavaImports: false, ignoreWhitespace: false };
 const javaImportLineRegex = "^[[:space:]]*import([[:space:]]+static)?[[:space:]]+[^;]+;[[:space:]]*$";
 
+function appendDiffIgnoreOptions(args: string[], options: DiffOptions): void {
+  if (options.ignoreWhitespace) args.push("--ignore-all-space");
+  if (options.hideJavaImports) args.push(`--ignore-matching-lines=${javaImportLineRegex}`);
+}
+
 export class GitService {
   private constructor(
     public readonly worktree: string,
@@ -117,13 +122,16 @@ export class GitService {
     return result.stdout.trim().split(/\s+/)[0] ?? "";
   }
 
-  async changedFiles(sha: string): Promise<ChangedFile[]> {
-    if (sha === WORKTREE_CHANGE_SHA) return this.worktreeChangedFiles();
+  async changedFiles(sha: string, options: DiffOptions = defaultDiffOptions): Promise<ChangedFile[]> {
+    if (sha === WORKTREE_CHANGE_SHA) return this.worktreeChangedFiles(options);
 
     const statuses = (await this.git.raw(["diff-tree", "--root", "--no-commit-id", "--name-status", "-r", "-M", sha]))
       .split("\n")
       .filter(Boolean);
-    const stats = (await this.git.raw(["diff-tree", "--root", "--no-commit-id", "--numstat", "-r", "-M", sha]))
+    const statArgs = ["diff-tree", "--root", "--no-commit-id", "--numstat", "-r", "-M"];
+    appendDiffIgnoreOptions(statArgs, options);
+    statArgs.push(sha);
+    const stats = (await this.git.raw(statArgs))
       .split("\n")
       .filter(Boolean);
     const statByPath = new Map<string, { additions: number; deletions: number }>();
@@ -175,8 +183,7 @@ export class GitService {
   async diff(sha: string, filePath: string | null, options: DiffOptions = defaultDiffOptions): Promise<string> {
     if (sha === WORKTREE_CHANGE_SHA) {
       const args = ["diff", "--patch", "--find-renames"];
-      if (options.ignoreWhitespace) args.push("--ignore-all-space");
-      if (options.hideJavaImports) args.push(`--ignore-matching-lines=${javaImportLineRegex}`);
+      appendDiffIgnoreOptions(args, options);
       args.push("HEAD");
       if (filePath) args.push("--", filePath);
       return [
@@ -186,8 +193,7 @@ export class GitService {
     }
 
     const args = ["show", "--format=", "--find-renames", "--patch"];
-    if (options.ignoreWhitespace) args.push("--ignore-all-space");
-    if (options.hideJavaImports) args.push(`--ignore-matching-lines=${javaImportLineRegex}`);
+    appendDiffIgnoreOptions(args, options);
     args.push(sha);
     if (filePath) args.push("--", filePath);
     return this.git.raw(args);
@@ -297,11 +303,14 @@ export class GitService {
     return result.stdout.trim().split(/\s+/)[0] ?? "";
   }
 
-  private async worktreeChangedFiles(): Promise<ChangedFile[]> {
+  private async worktreeChangedFiles(options: DiffOptions = defaultDiffOptions): Promise<ChangedFile[]> {
     const statuses = (await this.git.raw(["diff", "--name-status", "-M", "HEAD"]))
       .split("\n")
       .filter(Boolean);
-    const stats = (await this.git.raw(["diff", "--numstat", "-M", "HEAD"]))
+    const statArgs = ["diff", "--numstat", "-M"];
+    appendDiffIgnoreOptions(statArgs, options);
+    statArgs.push("HEAD");
+    const stats = (await this.git.raw(statArgs))
       .split("\n")
       .filter(Boolean);
     const statByPath = new Map<string, { additions: number; deletions: number }>();

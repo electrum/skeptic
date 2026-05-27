@@ -92,6 +92,7 @@ export interface CodexHandoffInput {
 export interface DiffPayload {
   sha: string;
   path: string | null;
+  options: DiffOptions;
   patch: string;
   files: DiffFileContents[];
   hunkReviews: HunkReview[];
@@ -124,7 +125,7 @@ export interface SkepticApi {
   getWindowMode(): Promise<SkepticWindowMode>;
   getSession(): Promise<SessionSummary>;
   getCommits(): Promise<CommitSummary[]>;
-  getCommit(sha: string): Promise<CommitDetails>;
+  getCommit(sha: string, options?: DiffOptions): Promise<CommitDetails>;
   getDiff(sha: string, path: string | null, options?: DiffOptions): Promise<DiffPayload>;
   setCommitReviewed(sha: string, patchId: string, reviewed: boolean): Promise<void>;
   setFileReviewed(sha: string, path: string, reviewed: boolean): Promise<void>;

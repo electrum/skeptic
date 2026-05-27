@@ -5,7 +5,7 @@ import { processFile, type CodeViewLineSelection, type DiffIndicators, type Diff
 import { CodeView, type CodeViewHandle, type CodeViewItem, type DiffLineAnnotation, type LineDiffTypes, type ThemeTypes } from "@pierre/diffs/react";
 import { FileTree, useFileTree, useFileTreeSelection } from "@pierre/trees/react";
 import type { GitStatusEntry } from "@pierre/trees";
-import type { ChangedFile, CodexThreadSummary, CommitDetails, CommitSummary, DiffFileContents, DiffPayload, SkepticWindowMode, ReviewComment, SessionSummary } from "../shared/types";
+import type { ChangedFile, CodexThreadSummary, CommitDetails, CommitSummary, DiffFileContents, DiffOptions, DiffPayload, SkepticWindowMode, ReviewComment, SessionSummary } from "../shared/types";
 import appIconUrl from "../../assets/icon.svg";
 import codexLogoUrl from "./assets/codexTemplate@2x.png";
 import "./styles.css";
@@ -274,7 +274,7 @@ function App() {
     setDraftComment(null);
     try {
       const [commit, nextDiff] = await Promise.all([
-        window.skeptic.getCommit(sha),
+        window.skeptic.getCommit(sha, diffLoadOptions()),
         window.skeptic.getDiff(sha, null, diffLoadOptions()),
       ]);
       if (commitLoadVersionRef.current !== loadVersion) return;
@@ -384,7 +384,7 @@ function App() {
     try {
       await window.skeptic.setFileReviewed(commitSha, path, reviewed);
       const [updatedCommit, updatedCommits, updatedSession] = await Promise.all([
-        window.skeptic.getCommit(commitSha),
+        window.skeptic.getCommit(commitSha, diffLoadOptions()),
         window.skeptic.getCommits(),
         window.skeptic.getSession(),
       ]);
@@ -461,7 +461,7 @@ function App() {
 
   async function refreshCommitReviewState(commitSha: string, selectedPath: string | null) {
     const [updatedCommit, updatedDiff, updatedCommits, updatedSession] = await Promise.all([
-      window.skeptic.getCommit(commitSha),
+      window.skeptic.getCommit(commitSha, diffLoadOptions()),
       window.skeptic.getDiff(commitSha, null, diffLoadOptions()),
       window.skeptic.getCommits(),
       window.skeptic.getSession(),
@@ -509,8 +509,13 @@ function App() {
     setIgnoreWhitespace(nextIgnoreWhitespace);
     setDraftComment(null);
     await resetHunkReviews();
-    const nextDiff = await window.skeptic.getDiff(commitSha, null, diffLoadOptions({ ignoreWhitespace: nextIgnoreWhitespace }));
+    const [nextCommit, nextDiff] = await Promise.all([
+      window.skeptic.getCommit(commitSha, diffLoadOptions({ ignoreWhitespace: nextIgnoreWhitespace })),
+      window.skeptic.getDiff(commitSha, null, diffLoadOptions({ ignoreWhitespace: nextIgnoreWhitespace })),
+    ]);
     if (selectedCommitShaRef.current !== commitSha) return;
+    setSelectedCommit(nextCommit);
+    setSelectedFile((current) => current ? nextCommit.files.find((file) => file.path === current.path) ?? firstTreeFile(nextCommit.files) : firstTreeFile(nextCommit.files));
     setDiff(nextDiff);
     setHunkReviewsFromDiff(nextDiff);
   }
@@ -526,8 +531,13 @@ function App() {
     setHideJavaImports(nextHideJavaImports);
     setDraftComment(null);
     await resetHunkReviews();
-    const nextDiff = await window.skeptic.getDiff(commitSha, null, diffLoadOptions({ hideJavaImports: nextHideJavaImports }));
+    const [nextCommit, nextDiff] = await Promise.all([
+      window.skeptic.getCommit(commitSha, diffLoadOptions({ hideJavaImports: nextHideJavaImports })),
+      window.skeptic.getDiff(commitSha, null, diffLoadOptions({ hideJavaImports: nextHideJavaImports })),
+    ]);
     if (selectedCommitShaRef.current !== commitSha) return;
+    setSelectedCommit(nextCommit);
+    setSelectedFile((current) => current ? nextCommit.files.find((file) => file.path === current.path) ?? firstTreeFile(nextCommit.files) : firstTreeFile(nextCommit.files));
     setDiff(nextDiff);
     setHunkReviewsFromDiff(nextDiff);
   }
@@ -1488,7 +1498,7 @@ function CodeViewControls({
   const menuRef = useRef<HTMLDivElement>(null);
   const nextDiffStyle = diffStyle === "split" ? "unified" : "split";
   const diffStyleTitle = diffStyle === "split" ? "Switch to unified view" : "Switch to split view";
-  const javaImportsTitle = hideJavaImports ? "Include Java import changes" : "Ignore Java import changes";
+  const javaImportsTitle = hideJavaImports ? "Show Java import changes" : "Ignore Java import changes";
   const whitespaceTitle = ignoreWhitespace ? "Show whitespace-only changes" : "Ignore whitespace changes";
   const wrapTitle = wrapLines ? "Disable line wrap" : "Enable line wrap";
   const fileCollapseControl = fileCollapseControlState(commitSha, files, collapsedFiles, bulkCollapsePhase);
@@ -2863,11 +2873,12 @@ function parseDiffFilesWithContents(
 
   return splitGitDiffFiles(diff.patch).flatMap((filePatch, index) => {
     const partial = processFile(filePatch, {
-      cacheKey: `${diff.sha}:${diff.path ?? "all"}:${index}:partial`,
+      cacheKey: `${diff.sha}:${diff.path ?? "all"}:${diffOptionsCacheKey(diff.options)}:${index}:partial`,
       isGitDiff: true,
       throwOnError: true,
     });
     if (!partial) return [];
+    if (diff.options.hideJavaImports || diff.options.ignoreWhitespace) return [{ path: fileForDiff(fileByPath, partial.name, partial.prevName)?.path ?? partial.name, fileDiff: partial }];
 
     const file = fileForDiff(fileByPath, partial.name, partial.prevName);
     const path = file?.path ?? partial.name;
@@ -2875,7 +2886,7 @@ function parseDiffFilesWithContents(
     if (!contents) return [{ path, fileDiff: partial }];
 
     const full = processFile(filePatch, {
-      cacheKey: `${diff.sha}:${diff.path ?? "all"}:${index}:full`,
+      cacheKey: `${diff.sha}:${diff.path ?? "all"}:${diffOptionsCacheKey(diff.options)}:${index}:full`,
       isGitDiff: true,
       oldFile: {
         contents: contents.oldContents,
@@ -2889,6 +2900,10 @@ function parseDiffFilesWithContents(
     });
     return [{ path, fileDiff: full ?? partial }];
   });
+}
+
+function diffOptionsCacheKey(options: DiffOptions): string {
+  return `${options.hideJavaImports ? "java" : "all"}:${options.ignoreWhitespace ? "ws" : "space"}`;
 }
 
 function splitGitDiffFiles(patch: string): string[] {

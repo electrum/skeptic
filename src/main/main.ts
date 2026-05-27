@@ -44,7 +44,7 @@ function registerIpc(): void {
   ipcMain.handle("window:mode", (event) => windowModes.get(event.sender.id) ?? "review");
   ipcMain.handle("session:get", (event) => reviewAppFor(event).getSession(windowCodexThreads.get(event.sender.id) ?? null));
   ipcMain.handle("commits:list", (event) => reviewAppFor(event).getCommits());
-  ipcMain.handle("commits:get", (event, sha: string) => reviewAppFor(event).getCommit(sha));
+  ipcMain.handle("commits:get", (event, sha: string, options?: DiffOptions) => reviewAppFor(event).getCommit(sha, options));
   ipcMain.handle("diff:get", (event, sha: string, filePath: string | null, options?: DiffOptions) => reviewAppFor(event).getDiff(sha, filePath, options));
   ipcMain.handle("reviews:commit", (event, input: { sha: string; patchId: string; reviewed: boolean }) => {
     reviewAppFor(event).setCommitReviewed(input.sha, input.patchId, input.reviewed);

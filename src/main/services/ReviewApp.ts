@@ -56,13 +56,13 @@ export class ReviewApp {
     }));
   }
 
-  async getCommit(sha: string): Promise<CommitDetails> {
+  async getCommit(sha: string, options: DiffOptions = { hideJavaImports: false, ignoreWhitespace: false }): Promise<CommitDetails> {
     const commit = await this.git.commit(sha);
     return {
       ...commit,
       reviewed: this.store.commitReviewed(this.sessionId, commit.sha),
       commentCount: this.store.comments(this.sessionId, commit.sha).length,
-      files: await this.getFiles(sha),
+      files: await this.getFiles(sha, options),
     };
   }
 
@@ -72,6 +72,7 @@ export class ReviewApp {
     return {
       sha,
       path,
+      options,
       patch: await this.git.diff(sha, path, options),
       files: await this.git.diffFileContents(sha, path),
       hunkReviews,
@@ -116,14 +117,14 @@ export class ReviewApp {
     };
   }
 
-  private async getFiles(sha: string): Promise<ChangedFile[]> {
+  private async getFiles(sha: string, options: DiffOptions = { hideJavaImports: false, ignoreWhitespace: false }): Promise<ChangedFile[]> {
     const reviews = this.store.fileReviews(this.sessionId, sha);
     const comments = this.store.comments(this.sessionId, sha);
     const commentCount = new Map<string, number>();
     for (const comment of comments) {
       commentCount.set(comment.path, (commentCount.get(comment.path) ?? 0) + 1);
     }
-    const files = await this.git.changedFiles(sha);
+    const files = await this.git.changedFiles(sha, options);
     return files.map((file) => ({
       ...file,
       reviewed: reviews.get(file.path) ?? false,
