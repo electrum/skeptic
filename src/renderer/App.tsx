@@ -1922,13 +1922,12 @@ function IconWhitespace(props: SVGProps<SVGSVGElement>) {
 
 function IconJavaImports(props: SVGProps<SVGSVGElement>) {
   return (
-    <IconSvg fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" viewBox="0 0 24 24" {...props}>
-      <path d="M8 9h7v5.25A3.75 3.75 0 0 1 11.25 18h-.5A3.75 3.75 0 0 1 7 14.25V10a1 1 0 0 1 1-1Z" />
-      <path d="M15 10h1.4a2.1 2.1 0 0 1 0 4.2H15" />
-      <path d="M6 20h12" />
-      <path d="M9 4.25c-.7.7-.7 1.35 0 2.05" opacity="0.7" />
-      <path d="M12 3.5c-.9.9-.9 1.75 0 2.65" opacity="0.7" />
-      <path d="M15 4.25c-.7.7-.7 1.35 0 2.05" opacity="0.7" />
+    <IconSvg fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.9" viewBox="0 0 24 24" {...props}>
+      <path d="M6.1 8.4h9.9v6.8a4.8 4.8 0 0 1-4.8 4.8h-.8a4.8 4.8 0 0 1-4.8-4.8V8.9a.5.5 0 0 1 .5-.5Z" />
+      <path d="M16 9.8h1.65a2.7 2.7 0 0 1 0 5.4H16" />
+      <path d="M8.35 3.8c-.85.85-.85 1.65 0 2.5" opacity="0.7" />
+      <path d="M12 3c-1.05 1.05-1.05 2.05 0 3.1" opacity="0.7" />
+      <path d="M15.65 3.8c-.85.85-.85 1.65 0 2.5" opacity="0.7" />
     </IconSvg>
   );
 }
