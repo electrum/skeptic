@@ -1950,6 +1950,21 @@ function DiffsCodeView({
     setSelectedLines(null);
   }, [diff?.sha]);
 
+  useEffect(() => {
+    if (!diff || !draftComment) return;
+    const frame = window.requestAnimationFrame(() => {
+      codeViewRef.current?.scrollTo({
+        type: "line",
+        id: codeViewItemId(diff.sha, draftComment.path),
+        lineNumber: draftComment.lineStart,
+        side: draftComment.side === "old" ? "deletions" : "additions",
+        align: "center",
+        behavior: "instant",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [diff, draftComment]);
+
   function clearLineSelection() {
     setSelectedLines(null);
     codeViewRef.current?.clearSelectedLines();
@@ -2112,6 +2127,7 @@ function ReviewAnnotation({
   const [body, setBody] = useState("");
   const [editingComment, setEditingComment] = useState(false);
   const [saving, setSaving] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const draftKey = annotation.kind === "draft" ? `${annotation.draft.path}:${annotation.draft.side}:${annotation.draft.lineStart}:${annotation.draft.lineEnd}` : "";
   const commentKey = annotation.kind === "comment" ? `${annotation.comment.id}:${annotation.comment.updatedAt}` : "";
 
@@ -2122,6 +2138,11 @@ function ReviewAnnotation({
       setEditingComment(false);
     }
   }, [annotation.kind, draftKey, commentKey]);
+
+  useEffect(() => {
+    if (annotation.kind !== "draft" && !editingComment) return;
+    textareaRef.current?.focus({ preventScroll: true });
+  }, [annotation.kind, draftKey, editingComment]);
 
   function handleSaveShortcut(event: React.KeyboardEvent<HTMLTextAreaElement>, save: () => Promise<void>) {
     if (!event.metaKey || event.key !== "Enter" || body.trim() === "" || saving) return;
@@ -2184,9 +2205,9 @@ function ReviewAnnotation({
             </button>
           </div>
           <textarea
-            autoFocus
             onChange={(event) => setBody(event.target.value)}
             onKeyDownCapture={(event) => handleSaveShortcut(event, saveEditedComment)}
+            ref={textareaRef}
             rows={3}
             value={body}
           />
@@ -2230,10 +2251,10 @@ function ReviewAnnotation({
         <button type="button" onClick={onCancel}>Cancel</button>
       </div>
       <textarea
-        autoFocus
         onChange={(event) => setBody(event.target.value)}
         onKeyDownCapture={handleDraftKeyDown}
         placeholder="Leave a note"
+        ref={textareaRef}
         rows={4}
         value={body}
       />
