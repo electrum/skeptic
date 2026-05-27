@@ -2149,6 +2149,7 @@ function DiffsCodeView({
     hunkLineCount: diffVirtualizationHunkLineCount,
     lineHeight: cssPixelNumber(diffLineHeight, cssPixelNumber(defaultLineHeight, 25)),
   }), [diffLineHeight]);
+  const effectiveLineDiffType = diff?.options.hideJavaImports || diff?.options.ignoreWhitespace ? "none" : lineDiffType;
 
   useEffect(() => {
     if (!diff) return;
@@ -2289,7 +2290,7 @@ function DiffsCodeView({
         hunkSeparators: "line-info",
         itemMetrics: codeViewItemMetrics,
         layout: { gap: 0, paddingBottom: 0, paddingTop: 0 },
-        lineDiffType,
+        lineDiffType: effectiveLineDiffType,
         lineHoverHighlight: "number",
         onGutterUtilityClick: (range, context) => {
           if (context.type !== "diff") return;
@@ -2894,7 +2895,6 @@ function parseDiffFilesWithContents(
       throwOnError: true,
     });
     if (!partial) return [];
-    if (diff.options.hideJavaImports || diff.options.ignoreWhitespace) return [{ path: fileForDiff(fileByPath, partial.name, partial.prevName)?.path ?? partial.name, fileDiff: partial }];
 
     const file = fileForDiff(fileByPath, partial.name, partial.prevName);
     const path = file?.path ?? partial.name;
