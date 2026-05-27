@@ -5,7 +5,7 @@ import { GitService } from "./services/GitService.js";
 import { ReviewStore } from "./services/ReviewStore.js";
 import { ReviewApp } from "./services/ReviewApp.js";
 import { CodexService } from "./services/CodexService.js";
-import type { CodexThreadSummary, CreateCommentInput, DiffOptions, SkepticWindowMode, UpdateCommentInput } from "../shared/types.js";
+import type { CodexHandoffInput, CodexThreadSummary, CreateCommentInput, DiffOptions, SkepticWindowMode, UpdateCommentInput } from "../shared/types.js";
 import type { IpcMainInvokeEvent, MenuItemConstructorOptions } from "electron";
 
 let mainWindow: BrowserWindow | null = null;
@@ -68,8 +68,8 @@ function registerIpc(): void {
   ipcMain.handle("clipboard:write-text", (_event, text: string) => {
     clipboard.writeText(text);
   });
-  ipcMain.handle("codex:copy-handoff", async (event) => {
-    const handoff = await reviewAppFor(event).codexHandoff();
+  ipcMain.handle("codex:copy-handoff", async (event, input: CodexHandoffInput) => {
+    const handoff = await reviewAppFor(event).codexHandoff(input);
     clipboard.writeText(handoff.payload);
     const threadId = windowCodexThreads.get(event.sender.id)?.id ?? null;
     if (!threadId) return { ...handoff, focusedThread: false };

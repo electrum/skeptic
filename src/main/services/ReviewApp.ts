@@ -1,5 +1,5 @@
 import os from "node:os";
-import type { ChangedFile, CodexHandoff, CodexThreadSummary, CommitDetails, CommitSummary, CreateCommentInput, DiffOptions, DiffPayload, ReviewComment, SessionSummary, UpdateCommentInput } from "../../shared/types.js";
+import type { ChangedFile, CodexHandoff, CodexHandoffInput, CodexThreadSummary, CommitDetails, CommitSummary, CreateCommentInput, DiffOptions, DiffPayload, ReviewComment, SessionSummary, UpdateCommentInput } from "../../shared/types.js";
 import { codexThreadProjectName, isCodexChatCwd } from "../../shared/codex.js";
 import { GitService } from "./GitService.js";
 import { ReviewStore } from "./ReviewStore.js";
@@ -106,8 +106,11 @@ export class ReviewApp {
     this.store.deleteComment(this.sessionId, id);
   }
 
-  async codexHandoff(): Promise<CodexHandoff> {
-    const comments = this.store.comments(this.sessionId).filter((comment) => comment.status !== "resolved");
+  async codexHandoff(input: CodexHandoffInput): Promise<CodexHandoff> {
+    const visibleCommentIds = new Set(input.commentIds);
+    const comments = this.store.comments(this.sessionId).filter((comment) => (
+      visibleCommentIds.has(comment.id) && comment.status !== "resolved"
+    ));
     return {
       commentCount: comments.length,
       focusedThread: false,

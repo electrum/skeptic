@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { CodexThreadSummary, CreateCommentInput, DiffOptions, SkepticApi, UpdateCommentInput } from "../shared/types.js";
+import type { CodexHandoffInput, CodexThreadSummary, CreateCommentInput, DiffOptions, SkepticApi, UpdateCommentInput } from "../shared/types.js";
 
 const api: SkepticApi = {
   getWindowMode: () => ipcRenderer.invoke("window:mode"),
@@ -19,7 +19,7 @@ const api: SkepticApi = {
   listCodexThreads: () => ipcRenderer.invoke("codex:threads:list"),
   openCodexThreadWindow: (thread: CodexThreadSummary) => ipcRenderer.invoke("codex:threads:open", thread),
   copyText: (text: string) => ipcRenderer.invoke("clipboard:write-text", text),
-  copyCodexHandoff: () => ipcRenderer.invoke("codex:copy-handoff"),
+  copyCodexHandoff: (input: CodexHandoffInput) => ipcRenderer.invoke("codex:copy-handoff", input),
   onOpenChatPicker: (callback: () => void) => {
     const listener = () => callback();
     ipcRenderer.on("chat-picker:open", listener);

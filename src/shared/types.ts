@@ -85,6 +85,10 @@ export interface CodexHandoff {
   payload: string;
 }
 
+export interface CodexHandoffInput {
+  commentIds: string[];
+}
+
 export interface DiffPayload {
   sha: string;
   path: string | null;
@@ -130,7 +134,7 @@ export interface SkepticApi {
   listCodexThreads(): Promise<CodexThreadSummary[]>;
   openCodexThreadWindow(thread: CodexThreadSummary): Promise<void>;
   copyText(text: string): Promise<void>;
-  copyCodexHandoff(): Promise<CodexHandoff>;
+  copyCodexHandoff(input: CodexHandoffInput): Promise<CodexHandoff>;
   onOpenChatPicker(callback: () => void): () => void;
   onOpenSettings(callback: () => void): () => void;
 }

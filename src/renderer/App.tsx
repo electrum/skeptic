@@ -550,7 +550,9 @@ function App() {
   }
 
   async function copyCodexHandoff() {
-    const handoff = await window.skeptic.copyCodexHandoff();
+    const handoff = await window.skeptic.copyCodexHandoff({
+      commentIds: visibleCodexHandoffCommentIds(activeDiff, activeCommit, collapsedFiles),
+    });
     setHandoffMessage(
       handoff.commentCount === 0
         ? "No comments to copy"
@@ -2836,6 +2838,21 @@ function parseHunkReviewKey(sha: string, key: string): { path: string; hunkIndex
 
 function isFileCollapsed(sha: string, file: ChangedFile, collapsedFiles: Record<string, boolean>): boolean {
   return collapsedFiles[fileCollapseKey(sha, file.path)] ?? file.reviewed;
+}
+
+function visibleCodexHandoffCommentIds(
+  diff: DiffPayload | null,
+  commit: CommitDetails | null,
+  collapsedFiles: Record<string, boolean>,
+): string[] {
+  if (!diff || !commit || diff.sha !== commit.sha) return [];
+  const fileByPath = new Map(commit.files.map((file) => [file.path, file]));
+  return diff.comments
+    .filter((comment) => {
+      const file = fileByPath.get(comment.path);
+      return file ? !isFileCollapsed(diff.sha, file, collapsedFiles) : false;
+    })
+    .map((comment) => comment.id);
 }
 
 function updateCommitFileReviewed(
