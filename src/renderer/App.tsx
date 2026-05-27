@@ -2872,7 +2872,7 @@ function toCodeViewItems(
       fileDiff,
       id: codeViewItemId(diff.sha, path),
       type: "diff" as const,
-      version: itemVersion(comments, draftComment, path, collapsed, file?.reviewed ?? false, hunkReviewVersionForFile),
+      version: itemVersion(comments, draftComment, path, collapsed, file?.reviewed ?? false, hunkReviewVersionForFile, diff.options),
     }];
   });
 }
@@ -2965,9 +2965,13 @@ function itemVersion(
   collapsed: boolean,
   reviewed: boolean,
   hunkReviewVersionForFile: number,
+  options: DiffOptions,
 ): number {
   const draftPart = draftComment?.path === path ? draftComment.lineStart * 3 + draftComment.lineEnd * 5 + (draftComment.side === "old" ? 0 : 1) : 0;
-  return commentsVersion(comments) * 100000 + hunkReviewVersionForFile * 1000 + draftPart * 10 + Number(collapsed) * 2 + Number(reviewed);
+  return hashVersionString(
+    commentsVersion(comments) * 100000 + hunkReviewVersionForFile * 1000 + draftPart * 10 + Number(collapsed) * 2 + Number(reviewed),
+    diffOptionsCacheKey(options),
+  );
 }
 
 function commentsVersion(comments: ReviewComment[]): number {
