@@ -174,6 +174,7 @@ function App() {
   const [codexThreads, setCodexThreads] = useState<CodexThreadSummary[]>([]);
   const [codexThreadsLoading, setCodexThreadsLoading] = useState(false);
   const [codexThreadsError, setCodexThreadsError] = useState<string | null>(null);
+  const [commitStackRefreshing, setCommitStackRefreshing] = useState(false);
   const [openingThreadId, setOpeningThreadId] = useState<string | null>(null);
   const [diffStyle, setDiffStyle] = useState<DiffStyle>(initialSettings.diffStyle);
   const [diffIndicators, setDiffIndicators] = useState<DiffIndicators>(initialSettings.diffIndicators);
@@ -218,6 +219,41 @@ function App() {
     setCommits(nextCommits);
     if (!selectedCommitSha && nextCommits.length > 0) {
       await selectCommit(nextCommits[0].sha);
+    }
+  }
+
+  async function refreshCommitStack() {
+    if (commitStackRefreshing) return;
+    setCommitStackRefreshing(true);
+    setDraftComment(null);
+    try {
+      const [nextSession, nextCommits] = await Promise.all([
+        window.skeptic.getSession(),
+        window.skeptic.getCommits(),
+      ]);
+      setSession(nextSession);
+      setCommits(nextCommits);
+
+      const currentSha = selectedCommitShaRef.current ?? selectedCommitSha;
+      const nextSelectedSha = currentSha && nextCommits.some((commit) => commit.sha === currentSha)
+        ? currentSha
+        : nextCommits[0]?.sha ?? null;
+
+      if (nextSelectedSha) {
+        await selectCommit(nextSelectedSha);
+        return;
+      }
+
+      selectedCommitShaRef.current = null;
+      setSelectedCommitSha(null);
+      setSelectedCommit(null);
+      setSelectedFile(null);
+      setDiff(null);
+      setHunkReviews({});
+    } catch (unknownError) {
+      setError(unknownError instanceof Error ? unknownError.message : String(unknownError));
+    } finally {
+      setCommitStackRefreshing(false);
     }
   }
 
@@ -855,6 +891,12 @@ function App() {
             <div>
               <h2>Commit Stack</h2>
               <span className="muted">{session ? `${session.reviewedCommitCount}/${session.commitCount} reviewed` : ""}</span>
+            </div>
+            <div className="pane-header-actions">
+              <button className="pane-action-button" disabled={commitStackRefreshing} onClick={refreshCommitStack} type="button">
+                <IconRefresh className={commitStackRefreshing ? "icon-spin" : undefined} />
+                <span>{commitStackRefreshing ? "Refreshing" : "Refresh"}</span>
+              </button>
             </div>
           </div>
           <div className="commit-list" onKeyDown={handleCommitListKeyDown} ref={commitListRef}>
@@ -1794,6 +1836,14 @@ function IconCopy(props: SVGProps<SVGSVGElement>) {
     <IconSvg viewBox="0 0 20 20" {...props}>
       <path d="M7 2.75A2.25 2.25 0 0 1 9.25.5h5.5A2.25 2.25 0 0 1 17 2.75v8.5a2.25 2.25 0 0 1-2.25 2.25h-5.5A2.25 2.25 0 0 1 7 11.25zM9.25 2A.75.75 0 0 0 8.5 2.75v8.5c0 .41.34.75.75.75h5.5c.41 0 .75-.34.75-.75v-8.5a.75.75 0 0 0-.75-.75z" />
       <path d="M3 6.75A2.25 2.25 0 0 1 5.25 4.5a.75.75 0 0 1 0 1.5.75.75 0 0 0-.75.75v8.5c0 .41.34.75.75.75h5.5c.41 0 .75-.34.75-.75a.75.75 0 0 1 1.5 0 2.25 2.25 0 0 1-2.25 2.25h-5.5A2.25 2.25 0 0 1 3 15.25z" />
+    </IconSvg>
+  );
+}
+
+function IconRefresh(props: SVGProps<SVGSVGElement>) {
+  return (
+    <IconSvg viewBox="0 0 20 20" {...props}>
+      <path d="M15.5 4.5V2.75a.75.75 0 0 1 1.5 0v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5h1.7A5.75 5.75 0 0 0 4.74 7.8a.75.75 0 1 1-1.38-.58A7.25 7.25 0 0 1 15.5 4.5M5.55 14.5h1.7a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-3.5a.75.75 0 0 1 1.5 0v1.75a5.75 5.75 0 0 0 9.76-2.31.75.75 0 1 1 1.38.58A7.25 7.25 0 0 1 5.55 14.5" />
     </IconSvg>
   );
 }
