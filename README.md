@@ -37,4 +37,3 @@ that addressed a comment before marking it resolved.
 ## More Detail
 
 - [Product spec](docs/product-spec.md)
-- [Implementation plan](docs/implementation-plan.md)
