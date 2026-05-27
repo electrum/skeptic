@@ -86,7 +86,7 @@ export interface CodexHandoff {
 }
 
 export interface CodexHandoffInput {
-  commentIds: string[];
+  commitShas: string[];
 }
 
 export interface DiffPayload {

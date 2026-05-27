@@ -107,10 +107,8 @@ export class ReviewApp {
   }
 
   async codexHandoff(input: CodexHandoffInput): Promise<CodexHandoff> {
-    const visibleCommentIds = new Set(input.commentIds);
-    const comments = this.store.comments(this.sessionId).filter((comment) => (
-      visibleCommentIds.has(comment.id) && comment.status !== "resolved"
-    ));
+    const visibleCommitShas = new Set(input.commitShas);
+    const comments = this.store.comments(this.sessionId).filter((comment) => visibleCommitShas.has(comment.commitSha));
     return {
       commentCount: comments.length,
       focusedThread: false,
