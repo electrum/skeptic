@@ -111,14 +111,7 @@ export class ReviewApp {
     return {
       commentCount: comments.length,
       focusedThread: false,
-      payload: buildCodexHandoffXml({
-        branch: this.branch,
-        baseRef: this.baseRef,
-        comments,
-        head: this.head,
-        repoRoot: this.git.repoRoot,
-        worktree: this.git.worktree,
-      }),
+      payload: buildCodexHandoffJson(comments),
     };
   }
 
@@ -138,36 +131,30 @@ export class ReviewApp {
   }
 }
 
-function buildCodexHandoffXml(input: {
-  repoRoot: string;
-  worktree: string;
-  branch: string;
-  baseRef: string | null;
-  head: string;
-  comments: ReviewComment[];
-}): string {
-  const lines = [
-    `<code-review-comments repo="${escapeXml(input.repoRoot)}" worktree="${escapeXml(input.worktree)}" branch="${escapeXml(input.branch)}" base="${escapeXml(input.baseRef ?? "")}" head="${escapeXml(input.head)}">`,
-  ];
-  const byCommit = groupBy(input.comments, (comment) => comment.commitSha);
-  for (const [commitSha, commitComments] of byCommit) {
-    lines.push(`  <commit sha="${escapeXml(commitSha)}">`);
-    const byPath = groupBy(commitComments, (comment) => comment.path);
-    for (const [filePath, fileComments] of byPath) {
-      lines.push(`    <file path="${escapeXml(filePath)}">`);
-      for (const comment of fileComments) {
-        lines.push(`      <comment id="${escapeXml(comment.id)}" line="${comment.lineStart}" end-line="${comment.lineEnd}" side="${comment.side}" status="${comment.status}">`);
-        const selectedText = typeof comment.context.selectedText === "string" ? comment.context.selectedText : "";
-        if (selectedText) lines.push(`        <code>${escapeXml(selectedText)}</code>`);
-        lines.push(`        <body>${escapeXml(comment.body)}</body>`);
-        lines.push("      </comment>");
-      }
-      lines.push("    </file>");
+function buildCodexHandoffJson(comments: ReviewComment[]): string {
+  const commits = [];
+  for (const [commitSha, commitComments] of groupBy(comments, (comment) => comment.commitSha)) {
+    const files = [];
+    for (const [filePath, fileComments] of groupBy(commitComments, (comment) => comment.path)) {
+      files.push({
+        path: filePath,
+        comments: fileComments.map((comment) => {
+          const selectedText = typeof comment.context.selectedText === "string" ? comment.context.selectedText : "";
+          return {
+            id: comment.id,
+            side: comment.side,
+            line: comment.lineStart,
+            ...(comment.lineEnd !== comment.lineStart ? { endLine: comment.lineEnd } : {}),
+            status: comment.status,
+            ...(selectedText ? { code: selectedText } : {}),
+            body: comment.body,
+          };
+        }),
+      });
     }
-    lines.push("  </commit>");
+    commits.push({ sha: commitSha, files });
   }
-  lines.push("</code-review-comments>");
-  return lines.join("\n");
+  return `${JSON.stringify({ commits }, null, 2)}\n`;
 }
 
 function groupBy<T>(items: T[], keyFor: (item: T) => string): Map<string, T[]> {
@@ -179,13 +166,4 @@ function groupBy<T>(items: T[], keyFor: (item: T) => string): Map<string, T[]> {
     else groups.set(key, [item]);
   }
   return groups;
-}
-
-function escapeXml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll("\"", "&quot;")
-    .replaceAll("'", "&apos;");
 }
