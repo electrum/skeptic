@@ -846,6 +846,16 @@ h2 {
   width: 15px;
 }
 
+.diff-controls .icon-button {
+  height: 36px;
+  width: 36px;
+}
+
+.diff-controls .icon-button svg {
+  height: 30px;
+  width: 30px;
+}
+
 .config-menu-host {
   position: relative;
 }
