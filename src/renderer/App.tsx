@@ -61,7 +61,7 @@ const defaultFontFamilyOption: SettingOption<DiffFontFamily> = {
 };
 const defaultFontSize: DiffFontSize = "14px";
 const defaultLineHeight: DiffLineHeight = "25px";
-const contextExpansionLineCount = 25;
+const contextExpansionLineCount = 10;
 const diffVirtualizationHunkLineCount = 128;
 const appSettingsStorageKey = "skeptic:appSettings:v1";
 
