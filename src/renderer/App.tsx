@@ -44,6 +44,7 @@ type AppSettings = {
   diffSyntaxTheme: DiffSyntaxTheme;
   expandUnchanged: boolean;
   flattenEmptyDirectories: boolean;
+  hideJavaImports: boolean;
   ignoreWhitespace: boolean;
   lineDiffType: LineDiffTypes;
   showBackgrounds: boolean;
@@ -117,6 +118,7 @@ const defaultAppSettings: AppSettings = {
   diffSyntaxTheme: "pierre",
   expandUnchanged: false,
   flattenEmptyDirectories: true,
+  hideJavaImports: false,
   ignoreWhitespace: false,
   lineDiffType: "word-alt",
   showBackgrounds: true,
@@ -174,6 +176,7 @@ function App() {
   const [openingThreadId, setOpeningThreadId] = useState<string | null>(null);
   const [diffStyle, setDiffStyle] = useState<DiffStyle>(initialSettings.diffStyle);
   const [diffIndicators, setDiffIndicators] = useState<DiffIndicators>(initialSettings.diffIndicators);
+  const [hideJavaImports, setHideJavaImports] = useState(initialSettings.hideJavaImports);
   const [ignoreWhitespace, setIgnoreWhitespace] = useState(initialSettings.ignoreWhitespace);
   const [lineDiffType, setLineDiffType] = useState<LineDiffTypes>(initialSettings.lineDiffType);
   const [themeType, setThemeType] = useState<ThemeTypes>(initialSettings.themeType);
@@ -217,6 +220,14 @@ function App() {
     }
   }
 
+  function diffLoadOptions(overrides: Partial<{ hideJavaImports: boolean; ignoreWhitespace: boolean }> = {}) {
+    return {
+      hideJavaImports,
+      ignoreWhitespace,
+      ...overrides,
+    };
+  }
+
   async function selectCommit(sha: string) {
     const loadVersion = commitLoadVersionRef.current + 1;
     commitLoadVersionRef.current = loadVersion;
@@ -227,7 +238,7 @@ function App() {
     try {
       const [commit, nextDiff] = await Promise.all([
         window.skeptic.getCommit(sha),
-        window.skeptic.getDiff(sha, null, { ignoreWhitespace }),
+        window.skeptic.getDiff(sha, null, diffLoadOptions()),
       ]);
       if (commitLoadVersionRef.current !== loadVersion) return;
       setSelectedCommit(commit);
@@ -414,7 +425,7 @@ function App() {
   async function refreshCommitReviewState(commitSha: string, selectedPath: string | null) {
     const [updatedCommit, updatedDiff, updatedCommits, updatedSession] = await Promise.all([
       window.skeptic.getCommit(commitSha),
-      window.skeptic.getDiff(commitSha, null, { ignoreWhitespace }),
+      window.skeptic.getDiff(commitSha, null, diffLoadOptions()),
       window.skeptic.getCommits(),
       window.skeptic.getSession(),
     ]);
@@ -461,7 +472,24 @@ function App() {
     setIgnoreWhitespace(nextIgnoreWhitespace);
     setDraftComment(null);
     await resetHunkReviews();
-    const nextDiff = await window.skeptic.getDiff(commitSha, null, { ignoreWhitespace: nextIgnoreWhitespace });
+    const nextDiff = await window.skeptic.getDiff(commitSha, null, diffLoadOptions({ ignoreWhitespace: nextIgnoreWhitespace }));
+    if (selectedCommitShaRef.current !== commitSha) return;
+    setDiff(nextDiff);
+    setHunkReviewsFromDiff(nextDiff);
+  }
+
+  async function toggleHideJavaImports() {
+    if (!selectedCommit || selectedCommit.sha !== selectedCommitShaRef.current) {
+      setHideJavaImports((current) => !current);
+      return;
+    }
+
+    const nextHideJavaImports = !hideJavaImports;
+    const commitSha = selectedCommit.sha;
+    setHideJavaImports(nextHideJavaImports);
+    setDraftComment(null);
+    await resetHunkReviews();
+    const nextDiff = await window.skeptic.getDiff(commitSha, null, diffLoadOptions({ hideJavaImports: nextHideJavaImports }));
     if (selectedCommitShaRef.current !== commitSha) return;
     setDiff(nextDiff);
     setHunkReviewsFromDiff(nextDiff);
@@ -658,6 +686,7 @@ function App() {
       diffSyntaxTheme,
       expandUnchanged,
       flattenEmptyDirectories,
+      hideJavaImports,
       ignoreWhitespace,
       lineDiffType,
       showBackgrounds,
@@ -674,6 +703,7 @@ function App() {
     diffSyntaxTheme,
     expandUnchanged,
     flattenEmptyDirectories,
+    hideJavaImports,
     ignoreWhitespace,
     lineDiffType,
     showBackgrounds,
@@ -910,6 +940,7 @@ function App() {
                 diffStyle={diffStyle}
                 expandUnchanged={expandUnchanged}
                 files={activeCommit?.files ?? []}
+                hideJavaImports={hideJavaImports}
                 hunkReviews={hunkReviews}
                 ignoreWhitespace={ignoreWhitespace}
                 lineDiffType={lineDiffType}
@@ -920,6 +951,7 @@ function App() {
                 diffSyntaxTheme={diffSyntaxTheme}
                 onToggleFileCollapse={toggleFileCollapse}
                 onResetHunkReviews={resetHunkReviews}
+                onToggleHideJavaImports={toggleHideJavaImports}
                 onToggleIgnoreWhitespace={toggleIgnoreWhitespace}
                 setDiffIndicators={setDiffIndicators}
                 setDiffFontFamily={setDiffFontFamily}
@@ -1244,6 +1276,7 @@ function readInitialAppSettings(): AppSettings {
     diffSyntaxTheme: settingValue(stored.diffSyntaxTheme, diffSyntaxThemeOptions, defaultAppSettings.diffSyntaxTheme),
     expandUnchanged: booleanValue(stored.expandUnchanged, defaultAppSettings.expandUnchanged),
     flattenEmptyDirectories: booleanValue(stored.flattenEmptyDirectories, defaultAppSettings.flattenEmptyDirectories),
+    hideJavaImports: booleanValue(stored.hideJavaImports, defaultAppSettings.hideJavaImports),
     ignoreWhitespace: booleanValue(stored.ignoreWhitespace, defaultAppSettings.ignoreWhitespace),
     lineDiffType: settingValue(stored.lineDiffType, lineDiffOptions, defaultAppSettings.lineDiffType),
     showBackgrounds: booleanValue(stored.showBackgrounds, defaultAppSettings.showBackgrounds),
@@ -1348,11 +1381,13 @@ function CodeViewControls({
   diffStyle,
   expandUnchanged,
   files,
+  hideJavaImports,
   hunkReviews,
   ignoreWhitespace,
   lineDiffType,
   diffSyntaxTheme,
   onResetHunkReviews,
+  onToggleHideJavaImports,
   onToggleIgnoreWhitespace,
   onToggleFileCollapse,
   setDiffIndicators,
@@ -1384,10 +1419,12 @@ function CodeViewControls({
   diffStyle: DiffStyle;
   expandUnchanged: boolean;
   files: ChangedFile[];
+  hideJavaImports: boolean;
   hunkReviews: Record<string, HunkReviewState>;
   ignoreWhitespace: boolean;
   lineDiffType: LineDiffTypes;
   onResetHunkReviews(): void;
+  onToggleHideJavaImports(): void;
   onToggleIgnoreWhitespace(): void;
   onToggleFileCollapse(): void;
   setDiffIndicators(value: DiffIndicators): void;
@@ -1411,6 +1448,7 @@ function CodeViewControls({
   const menuRef = useRef<HTMLDivElement>(null);
   const nextDiffStyle = diffStyle === "split" ? "unified" : "split";
   const diffStyleTitle = diffStyle === "split" ? "Switch to unified view" : "Switch to split view";
+  const javaImportsTitle = hideJavaImports ? "Show Java imports" : "Hide Java imports";
   const whitespaceTitle = ignoreWhitespace ? "Show whitespace-only changes" : "Ignore whitespace changes";
   const wrapTitle = wrapLines ? "Disable line wrap" : "Enable line wrap";
   const fileCollapseControl = fileCollapseControlState(commitSha, files, collapsedFiles, bulkCollapsePhase);
@@ -1446,6 +1484,9 @@ function CodeViewControls({
       </button>
       <button className="icon-button" type="button" disabled={!commitSha} title={whitespaceTitle} aria-label={whitespaceTitle} aria-pressed={ignoreWhitespace} onClick={onToggleIgnoreWhitespace}>
         <IconWhitespace />
+      </button>
+      <button className="icon-button" type="button" disabled={!commitSha} title={javaImportsTitle} aria-label={javaImportsTitle} aria-pressed={hideJavaImports} onClick={onToggleHideJavaImports}>
+        <IconJavaImports />
       </button>
       <button className="icon-button" type="button" title={wrapTitle} aria-label={wrapTitle} aria-pressed={wrapLines} onClick={() => setWrapLines(!wrapLines)}>
         <IconWordWrap />
@@ -1719,6 +1760,16 @@ function IconWhitespace(props: SVGProps<SVGSVGElement>) {
   return (
     <IconSvg viewBox="0 0 20 20" {...props}>
       <path d="M4 5.25h12a.75.75 0 0 1 0 1.5H4a.75.75 0 0 1 0-1.5M4 9.25h3.5a.75.75 0 0 1 0 1.5H4a.75.75 0 0 1 0-1.5M12.5 9.25H16a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1 0-1.5M4 13.25h12a.75.75 0 0 1 0 1.5H4a.75.75 0 0 1 0-1.5" />
+      <path d="M16.53 3.47a.75.75 0 0 1 0 1.06l-12 12a.75.75 0 0 1-1.06-1.06l12-12a.75.75 0 0 1 1.06 0" opacity="0.65" />
+    </IconSvg>
+  );
+}
+
+function IconJavaImports(props: SVGProps<SVGSVGElement>) {
+  return (
+    <IconSvg viewBox="0 0 20 20" {...props}>
+      <path d="M4 4.25h8.25a.75.75 0 0 1 0 1.5H4a.75.75 0 0 1 0-1.5M4 8.25h6.25a.75.75 0 0 1 0 1.5H4a.75.75 0 0 1 0-1.5M4 12.25h4.25a.75.75 0 0 1 0 1.5H4a.75.75 0 0 1 0-1.5" />
+      <path d="M14.75 5.25a.75.75 0 0 1 .75.75v6.25a2.5 2.5 0 0 1-5 0 .75.75 0 0 1 1.5 0 1 1 0 0 0 2 0V6a.75.75 0 0 1 .75-.75" />
       <path d="M16.53 3.47a.75.75 0 0 1 0 1.06l-12 12a.75.75 0 0 1-1.06-1.06l12-12a.75.75 0 0 1 1.06 0" opacity="0.65" />
     </IconSvg>
   );

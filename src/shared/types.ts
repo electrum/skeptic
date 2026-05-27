@@ -99,6 +99,7 @@ export interface DiffPayload {
 }
 
 export interface DiffOptions {
+  hideJavaImports: boolean;
   ignoreWhitespace: boolean;
 }
 

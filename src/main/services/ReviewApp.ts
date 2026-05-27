@@ -66,7 +66,7 @@ export class ReviewApp {
     };
   }
 
-  async getDiff(sha: string, path: string | null, options: DiffOptions = { ignoreWhitespace: false }): Promise<DiffPayload> {
+  async getDiff(sha: string, path: string | null, options: DiffOptions = { hideJavaImports: false, ignoreWhitespace: false }): Promise<DiffPayload> {
     const comments = this.store.comments(this.sessionId, sha).filter((comment) => path === null || comment.path === path);
     const hunkReviews = this.store.hunkReviews(this.sessionId, sha).filter((review) => path === null || review.path === path);
     return {
