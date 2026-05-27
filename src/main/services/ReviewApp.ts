@@ -110,6 +110,7 @@ export class ReviewApp {
     const comments = this.store.comments(this.sessionId).filter((comment) => comment.status !== "resolved");
     return {
       commentCount: comments.length,
+      focusedThread: false,
       payload: buildCodexHandoffXml({
         branch: this.branch,
         baseRef: this.baseRef,

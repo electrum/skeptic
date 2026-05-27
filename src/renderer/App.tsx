@@ -553,7 +553,7 @@ function App() {
     const handoff = await window.skeptic.copyCodexHandoff();
     setHandoffMessage(
       handoff.commentCount === 0
-        ? "No comments to send"
+        ? "No comments to copy"
         : `${handoff.commentCount} ${handoff.commentCount === 1 ? "comment" : "comments"} copied`,
     );
   }
@@ -808,8 +808,8 @@ function App() {
           </span>
           {handoffMessage && <span className="handoff-message">{handoffMessage}</span>}
           <button className="topbar-button primary-action" type="button" onClick={copyCodexHandoff}>
-            <IconSend />
-            <span>Send to Codex</span>
+            <IconCopy />
+            <span>Copy for Codex</span>
           </button>
         </div>
       </header>

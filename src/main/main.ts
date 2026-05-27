@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage } from "electron";
+import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage, shell } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { GitService } from "./services/GitService.js";
@@ -67,10 +67,13 @@ function registerIpc(): void {
   ipcMain.handle("clipboard:write-text", (_event, text: string) => {
     clipboard.writeText(text);
   });
-  ipcMain.handle("codex:copy-handoff", (event) => {
+  ipcMain.handle("codex:copy-handoff", async (event) => {
     const handoff = reviewAppFor(event).codexHandoff();
     clipboard.writeText(handoff.payload);
-    return handoff;
+    const threadId = windowCodexThreads.get(event.sender.id)?.id ?? null;
+    if (!threadId) return { ...handoff, focusedThread: false };
+    await shell.openExternal(`codex://threads/${encodeURIComponent(threadId)}`);
+    return { ...handoff, focusedThread: true };
   });
 }
 

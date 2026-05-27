@@ -81,6 +81,7 @@ export interface HunkReview {
 
 export interface CodexHandoff {
   commentCount: number;
+  focusedThread: boolean;
   payload: string;
 }
 
