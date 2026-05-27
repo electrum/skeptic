@@ -1868,8 +1868,11 @@ function IconCopy(props: SVGProps<SVGSVGElement>) {
 
 function IconRefresh(props: SVGProps<SVGSVGElement>) {
   return (
-    <IconSvg viewBox="0 0 20 20" {...props}>
-      <path d="M15.5 4.5V2.75a.75.75 0 0 1 1.5 0v3.5a.75.75 0 0 1-.75.75h-3.5a.75.75 0 0 1 0-1.5h1.7A5.75 5.75 0 0 0 4.74 7.8a.75.75 0 1 1-1.38-.58A7.25 7.25 0 0 1 15.5 4.5M5.55 14.5h1.7a.75.75 0 0 1 0 1.5h-3.5a.75.75 0 0 1-.75-.75v-3.5a.75.75 0 0 1 1.5 0v1.75a5.75 5.75 0 0 0 9.76-2.31.75.75 0 1 1 1.38.58A7.25 7.25 0 0 1 5.55 14.5" />
+    <IconSvg fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" {...props}>
+      <path d="M20 11a8.1 8.1 0 0 0-14.2-4.9L4 8" />
+      <path d="M4 3v5h5" />
+      <path d="M4 13a8.1 8.1 0 0 0 14.2 4.9L20 16" />
+      <path d="M20 21v-5h-5" />
     </IconSvg>
   );
 }
