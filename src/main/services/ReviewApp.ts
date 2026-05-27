@@ -179,6 +179,8 @@ function commentTargetKey(commitSha: string, path: string): string {
   return `${commitSha}\0${path}`;
 }
 
+const codexHandoffHunkContextLines = 4;
+
 function hunkForComment(patch: string, comment: ReviewComment): string {
   const lines = patch.split("\n");
   for (let index = 0; index < lines.length; index += 1) {
@@ -192,10 +194,56 @@ function hunkForComment(patch: string, comment: ReviewComment): string {
 
     const range = comment.side === "old" ? header.oldRange : header.newRange;
     if (rangesIntersect(comment.lineStart, comment.lineEnd, range.start, range.end)) {
-      return lines.slice(index, nextIndex).join("\n");
+      return trimHunkForComment(lines.slice(index, nextIndex), comment);
     }
   }
   return "";
+}
+
+function trimHunkForComment(hunkLines: string[], comment: ReviewComment): string {
+  if (hunkLines.length <= 1) return hunkLines.join("\n");
+
+  const parsedLines = parseHunkBodyLines(hunkLines);
+  const selectedIndexes = parsedLines.flatMap((line, index) => (
+    hunkBodyLineIntersectsComment(line, comment) ? [index] : []
+  ));
+  if (selectedIndexes.length === 0) return hunkLines.join("\n");
+
+  const startIndex = Math.max(0, Math.min(...selectedIndexes) - codexHandoffHunkContextLines);
+  const endIndex = Math.min(parsedLines.length - 1, Math.max(...selectedIndexes) + codexHandoffHunkContextLines);
+  const bodyLines = parsedLines.slice(startIndex, endIndex + 1).map((line) => line.text);
+  if (startIndex > 0) bodyLines.unshift("...");
+  if (endIndex < parsedLines.length - 1) bodyLines.push("...");
+  return [hunkLines[0], ...bodyLines].join("\n");
+}
+
+function parseHunkBodyLines(hunkLines: string[]): HunkBodyLine[] {
+  const header = parseHunkHeader(hunkLines[0] ?? "");
+  if (!header) return [];
+
+  let oldLine = header.oldRange.start;
+  let newLine = header.newRange.start;
+  return hunkLines.slice(1).map((text) => {
+    const parsedLine: HunkBodyLine = { text };
+    if (text.startsWith(" ")) {
+      parsedLine.oldLine = oldLine;
+      parsedLine.newLine = newLine;
+      oldLine += 1;
+      newLine += 1;
+    } else if (text.startsWith("-")) {
+      parsedLine.oldLine = oldLine;
+      oldLine += 1;
+    } else if (text.startsWith("+")) {
+      parsedLine.newLine = newLine;
+      newLine += 1;
+    }
+    return parsedLine;
+  });
+}
+
+function hunkBodyLineIntersectsComment(line: HunkBodyLine, comment: ReviewComment): boolean {
+  const lineNumber = comment.side === "old" ? line.oldLine : line.newLine;
+  return lineNumber !== undefined && lineNumber >= comment.lineStart && lineNumber <= comment.lineEnd;
 }
 
 function parseHunkHeader(line: string): { oldRange: LineRange; newRange: LineRange } | null {
@@ -218,4 +266,10 @@ function rangesIntersect(leftStart: number, leftEnd: number, rightStart: number,
 interface LineRange {
   start: number;
   end: number;
+}
+
+interface HunkBodyLine {
+  text: string;
+  oldLine?: number;
+  newLine?: number;
 }
