@@ -1,124 +1,145 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
-  <title id="title">Skeptic fixup resolution mockup</title>
-  <desc id="desc">A review queue that links open comments to detected fixup commits and allows manual resolution after review.</desc>
+  <title id="title">Skeptic fixup review workflow</title>
+  <desc id="desc">A dark review workspace showing comments linked to fixup commits, a unified fixup diff, and manual resolution controls.</desc>
   <defs>
     <style>
-      .bg { fill: #f5f7f8; }
-      .window { fill: #ffffff; stroke: #d8dee4; stroke-width: 1; }
-      .bar { fill: #252b32; }
-      .panel { fill: #fbfaf8; stroke: #dfd8ce; stroke-width: 1; }
-      .text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #20242a; }
-      .white { fill: #ffffff; }
-      .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 14px; }
-      .heading { font-size: 20px; font-weight: 700; }
-      .small { font-size: 14px; }
+      .bg { fill: #0a0a0a; }
+      .window { fill: #0a0a0a; stroke: #2c2c2c; stroke-width: 1; }
+      .bar { fill: #0a0a0a; stroke: #1d1d1d; stroke-width: 1; }
+      .panel { fill: #0a0a0a; stroke: #1d1d1d; stroke-width: 1; }
+      .raised { fill: #171717; stroke: #1d1d1d; stroke-width: 1; }
+      .selected { fill: #19283c; stroke: rgba(105,177,255,.46); stroke-width: 1; }
+      .green { fill: #071f16; stroke: rgba(96,209,153,.42); stroke-width: 1; }
+      .button { fill: #101010; stroke: #2c2c2c; stroke-width: 1; }
+      .button-green { fill: #071f16; stroke: rgba(96,209,153,.42); stroke-width: 1; }
+      .text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #fafafa; }
+      .muted { fill: #a3a3a3; }
+      .dim { fill: #737373; }
+      .blue-text { fill: #69b1ff; }
+      .green-text { fill: #60d199; }
+      .amber-text { fill: #ffd452; }
+      .red-text { fill: #ff6762; }
       .tiny { font-size: 12px; }
-      .muted { fill: #68717c; }
-      .green { fill: #dff4e6; }
-      .green-text { fill: #257a42; }
-      .blue { fill: #dcecff; }
-      .blue-text { fill: #296cae; }
-      .amber { fill: #fff0cd; }
-      .amber-text { fill: #8c6515; }
-      .red { fill: #fde8e5; }
-      .red-text { fill: #b3473b; }
-      .selected { fill: #e5f0ff; stroke: #7aa7df; stroke-width: 1; }
-      .line-add { fill: #e8f6ec; }
-      .line-neutral { fill: #ffffff; }
-      .codebar { fill: #2d333a; }
-      .button { fill: #2d5a3a; }
-      .button-text { fill: #ffffff; }
+      .small { font-size: 13px; }
+      .body { font-size: 15px; }
+      .heading { font-size: 16px; font-weight: 700; }
+      .large { font-size: 20px; font-weight: 650; }
+      .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: 14px; }
+      .codebar { fill: #171717; }
+      .line-add { fill: #071f16; }
+      .line-del { fill: #2a1213; }
+      .line-neutral { fill: #0f0f0f; }
+      .comment-card { fill: #222222; stroke: #343434; stroke-width: 1; filter: drop-shadow(0 14px 24px rgba(0,0,0,.26)); }
+      .pill-amber { fill: #2b230f; }
+      .pill-blue { fill: #19283c; }
+      .pill-green { fill: #071f16; }
+      .pill-red { fill: #2a1213; }
     </style>
   </defs>
 
   <rect width="1440" height="900" class="bg"/>
-  <rect x="38" y="32" width="1364" height="832" rx="12" class="window"/>
-  <rect x="38" y="32" width="1364" height="52" rx="12" class="bar"/>
-  <rect x="38" y="66" width="1364" height="18" class="bar"/>
-  <text x="72" y="64" class="text small white">skeptic - Fixup review queue</text>
-  <rect x="1148" y="46" width="210" height="24" rx="12" fill="#3d4650"/>
-  <text x="1174" y="63" class="text tiny white">3 fixups awaiting review</text>
+  <rect x="28" y="24" width="1384" height="852" rx="12" class="window"/>
+  <rect x="28" y="24" width="1384" height="52" rx="12" class="bar"/>
+  <rect x="28" y="60" width="1384" height="16" class="bg"/>
 
-  <rect x="70" y="112" width="418" height="708" rx="8" class="panel"/>
-  <text x="96" y="150" class="text heading">Open Comments</text>
-  <text x="96" y="174" class="text small muted">Manual resolution after linked fixup review</text>
+  <circle cx="56" cy="50" r="6" fill="#ff5f57"/>
+  <circle cx="76" cy="50" r="6" fill="#ffbd2e"/>
+  <circle cx="96" cy="50" r="6" fill="#28c840"/>
+  <rect x="116" y="34" width="136" height="32" rx="8" class="button"/>
+  <text x="145" y="55" class="text small">Codex Chat</text>
+  <text x="272" y="46" class="text tiny muted">typed-array-functions</text>
+  <text x="272" y="63" class="text tiny dim">~/src/trino</text>
+  <text x="828" y="55" class="text tiny muted">trino · Support typed array functions</text>
+  <rect x="1128" y="34" width="136" height="32" rx="8" class="button-green"/>
+  <text x="1164" y="55" class="text small green-text">Copy for Codex</text>
 
-  <rect x="96" y="206" width="366" height="126" rx="8" class="selected"/>
-  <text x="118" y="234" class="text small blue-text">np_014 - fix detected</text>
-  <text x="118" y="260" class="text small">Retries non-idempotent requests</text>
-  <text x="118" y="282" class="text tiny muted">41c09de - src/coordinator/retry.ts:38-39</text>
-  <rect x="118" y="298" width="190" height="22" rx="11" class="amber"/>
-  <text x="134" y="314" class="text tiny amber-text">linked to fixup 1a2b3c4</text>
+  <rect x="28" y="76" width="360" height="800" class="panel"/>
+  <rect x="388" y="76" width="360" height="800" class="panel"/>
+  <rect x="748" y="76" width="664" height="800" class="panel"/>
 
-  <rect x="96" y="350" width="366" height="106" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
-  <text x="118" y="378" class="text small amber-text">np_015 - fix pending</text>
-  <text x="118" y="404" class="text small">Timeout budget should include cancellation</text>
-  <text x="118" y="426" class="text tiny muted">41c09de - test/retry.test.ts:88</text>
+  <rect x="28" y="76" width="360" height="70" class="panel"/>
+  <text x="52" y="112" class="text heading">Open Comments</text>
+  <text x="52" y="132" class="text tiny muted">Fixes are reviewed before resolution</text>
 
-  <rect x="96" y="474" width="366" height="106" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
-  <text x="118" y="502" class="text small red-text">np_016 - reopened</text>
-  <text x="118" y="528" class="text small">Preserve legacy config fallback</text>
-  <text x="118" y="550" class="text tiny muted">8f4c2a1 - src/config/load.ts:21</text>
+  <rect x="52" y="168" width="312" height="126" rx="8" class="selected"/>
+  <text x="72" y="198" class="text small blue-text" font-weight="650">fix detected</text>
+  <text x="72" y="224" class="text body">Use the local arrayIndexOf helper</text>
+  <text x="72" y="248" class="text tiny muted">01ec5383 · KqlArrayFunctions.java:L173</text>
+  <rect x="72" y="264" width="148" height="20" rx="10" class="pill-blue"/>
+  <text x="88" y="278" class="text tiny blue-text">linked to f18a0d41</text>
 
-  <rect x="518" y="112" width="372" height="708" rx="8" class="panel"/>
-  <text x="544" y="150" class="text heading">Linked Fixups</text>
-  <text x="544" y="174" class="text small muted">Detected by commit trailers and local state</text>
+  <rect x="52" y="312" width="312" height="106" rx="8" class="raised"/>
+  <text x="72" y="342" class="text small amber-text" font-weight="650">fix pending</text>
+  <text x="72" y="368" class="text body">Remove duplicate import</text>
+  <text x="72" y="392" class="text tiny muted">01ec5383 · KqlArraySetFunctions.java:L21</text>
 
-  <rect x="544" y="206" width="320" height="116" rx="8" class="green"/>
-  <text x="566" y="234" class="text small green-text">fixup! Split coordinator state</text>
-  <text x="566" y="260" class="text small">1a2b3c4 Restore idempotency guard</text>
-  <text x="566" y="282" class="text tiny muted">Skeptic-Comment-Ids: np_014</text>
-  <text x="566" y="304" class="text tiny muted">Status: selected for review</text>
+  <rect x="52" y="436" width="312" height="106" rx="8" class="raised"/>
+  <text x="72" y="466" class="text small red-text" font-weight="650">reopened</text>
+  <text x="72" y="492" class="text body">Preserve null behavior</text>
+  <text x="72" y="516" class="text tiny muted">9b61c82e · array-functions.test:L88</text>
 
-  <rect x="544" y="342" width="320" height="116" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
-  <text x="566" y="370" class="text small amber-text">fixup! Split coordinator state</text>
-  <text x="566" y="396" class="text small">7d9e223 Add cancellation coverage</text>
-  <text x="566" y="418" class="text tiny muted">Skeptic-Comment-Ids: np_015</text>
-  <text x="566" y="440" class="text tiny muted">Status: not reviewed</text>
+  <rect x="388" y="76" width="360" height="70" class="panel"/>
+  <text x="412" y="112" class="text heading">Linked Fixups</text>
+  <text x="412" y="132" class="text tiny muted">Detected from local commits and review state</text>
 
-  <rect x="544" y="478" width="320" height="116" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
-  <text x="566" y="506" class="text small muted">autosquash preview</text>
-  <text x="566" y="532" class="text small">2 fixups target 41c09de</text>
-  <text x="566" y="554" class="text tiny muted">Local mappings survive commit rewrite</text>
+  <rect x="412" y="168" width="312" height="120" rx="8" class="green"/>
+  <text x="432" y="198" class="text small green-text" font-weight="650">fixup! Support typed arrays</text>
+  <text x="432" y="224" class="text body">f18a0d41 Use local array helper</text>
+  <text x="432" y="248" class="text tiny muted">Skeptic-Comment-Ids: np_014</text>
+  <rect x="432" y="262" width="112" height="18" rx="9" class="pill-green"/>
+  <text x="448" y="275" class="text tiny green-text">reviewed</text>
 
-  <rect x="920" y="112" width="438" height="708" rx="8" class="panel"/>
-  <text x="946" y="150" class="text heading">Fixup Diff</text>
-  <text x="946" y="174" class="text small muted">1a2b3c4 - Restore idempotency guard</text>
+  <rect x="412" y="308" width="312" height="120" rx="8" class="raised"/>
+  <text x="432" y="338" class="text small amber-text" font-weight="650">fixup! Support typed arrays</text>
+  <text x="432" y="364" class="text body">c77d9201 Remove import</text>
+  <text x="432" y="388" class="text tiny muted">Skeptic-Comment-Ids: np_015</text>
+  <rect x="432" y="402" width="116" height="18" rx="9" class="pill-amber"/>
+  <text x="448" y="415" class="text tiny amber-text">needs review</text>
 
-  <rect x="946" y="210" width="386" height="34" class="codebar"/>
-  <text x="966" y="232" class="mono white">@@ -38,8 +38,11 @@ function shouldRetry(...)</text>
+  <rect x="412" y="448" width="312" height="120" rx="8" class="raised"/>
+  <text x="432" y="478" class="text small muted" font-weight="650">autosquash preview</text>
+  <text x="432" y="504" class="text body">2 fixups target 01ec5383</text>
+  <text x="432" y="528" class="text tiny muted">Local mappings survive commit rewrite</text>
 
-  <rect x="946" y="244" width="386" height="30" class="line-neutral"/>
-  <text x="966" y="264" class="mono muted"> 38</text>
-  <text x="1018" y="264" class="mono">const retryable = error.status &gt;= 500;</text>
+  <rect x="748" y="76" width="664" height="70" class="panel"/>
+  <text x="772" y="112" class="text heading">Use local array helper</text>
+  <text x="772" y="132" class="text tiny muted">f18a0d41 · unified diff</text>
+  <rect x="1272" y="94" width="96" height="32" rx="8" class="button-green"/>
+  <text x="1290" y="115" class="text small green-text">Viewed</text>
 
-  <rect x="946" y="274" width="386" height="30" class="line-add"/>
-  <text x="966" y="294" class="mono green-text">+39</text>
-  <text x="1018" y="294" class="mono green-text">if (!request.idempotent) {</text>
+  <rect x="772" y="174" width="596" height="34" class="codebar"/>
+  <text x="792" y="196" class="mono muted">@@ -172,8 +172,7 @@ public static Long arrayIndexOf(...)</text>
+  <rect x="772" y="208" width="596" height="30" class="line-neutral"/>
+  <text x="792" y="228" class="mono dim"> 172</text>
+  <text x="860" y="228" class="mono">checkCondition(array != null, INVALID_FUNCTION_ARGUMENT);</text>
+  <rect x="772" y="238" width="596" height="30" class="line-del"/>
+  <text x="792" y="258" class="mono red-text">-173</text>
+  <text x="860" y="258" class="mono red-text">Long index = KqlArrayIndexOfFunctions.arrayIndexOf(...);</text>
+  <rect x="772" y="268" width="596" height="30" class="line-add"/>
+  <text x="792" y="288" class="mono green-text">+173</text>
+  <text x="860" y="288" class="mono green-text">Long index = arrayIndexOf(elementType, array, value);</text>
+  <rect x="772" y="298" width="596" height="30" class="line-neutral"/>
+  <text x="792" y="318" class="mono dim"> 174</text>
+  <text x="860" y="318" class="mono">return index == null ? 0 : index;</text>
 
-  <rect x="946" y="304" width="386" height="30" class="line-add"/>
-  <text x="966" y="324" class="mono green-text">+40</text>
-  <text x="1018" y="324" class="mono green-text">  return false;</text>
+  <rect x="806" y="360" width="528" height="152" rx="14" class="comment-card"/>
+  <rect x="806" y="414" width="528" height="1" fill="#343434"/>
+  <text x="832" y="394" class="text large">Local comment</text>
+  <text x="1154" y="394" class="text body muted">Comment on line L173</text>
+  <text x="832" y="454" class="text body">Use the local arrayIndexOf import instead.</text>
+  <text x="1126" y="486" class="text body green-text">fix reviewed</text>
 
-  <rect x="946" y="334" width="386" height="30" class="line-add"/>
-  <text x="966" y="354" class="mono green-text">+41</text>
-  <text x="1018" y="354" class="mono green-text">}</text>
+  <rect x="806" y="552" width="528" height="138" rx="8" class="raised"/>
+  <text x="832" y="586" class="text body blue-text" font-weight="650">Resolution checklist</text>
+  <text x="832" y="622" class="text body">Fixup diff reviewed</text>
+  <rect x="1234" y="606" width="54" height="24" rx="12" class="pill-green"/>
+  <text x="1250" y="623" class="text tiny green-text">yes</text>
+  <text x="832" y="656" class="text body">Original concern addressed</text>
+  <rect x="1234" y="640" width="54" height="24" rx="12" class="pill-amber"/>
+  <text x="1248" y="657" class="text tiny amber-text">you</text>
 
-  <rect x="946" y="364" width="386" height="30" class="line-neutral"/>
-  <text x="966" y="384" class="mono muted"> 42</text>
-  <text x="1018" y="384" class="mono">return retryable || error.code === "ECONNRESET";</text>
-
-  <rect x="946" y="430" width="386" height="132" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
-  <text x="970" y="462" class="text small blue-text">Resolution checklist</text>
-  <text x="970" y="492" class="text small">Fixup reviewed</text>
-  <rect x="1260" y="478" width="44" height="22" rx="11" class="green"/>
-  <text x="1272" y="494" class="text tiny green-text">yes</text>
-  <text x="970" y="524" class="text small">Original concern addressed</text>
-  <rect x="1260" y="510" width="44" height="22" rx="11" class="amber"/>
-  <text x="1272" y="526" class="text tiny amber-text">you</text>
-
-  <rect x="946" y="614" width="178" height="40" rx="20" fill="#f2f4f6" stroke="#d8dee4"/>
-  <text x="988" y="640" class="text small">Reopen</text>
-  <rect x="1146" y="614" width="186" height="40" rx="20" class="button"/>
-  <text x="1182" y="640" class="text small button-text">Mark resolved</text>
+  <rect x="940" y="730" width="128" height="38" rx="8" class="button"/>
+  <text x="982" y="754" class="text body muted">Reopen</text>
+  <rect x="1092" y="730" width="174" height="38" rx="8" class="button-green"/>
+  <text x="1128" y="754" class="text body green-text">Mark resolved</text>
 </svg>

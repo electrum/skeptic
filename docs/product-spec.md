@@ -12,9 +12,9 @@ Skeptic is built around a few review habits:
 
 - Review happens one commit at a time.
 - A branch is reviewed as `base..HEAD`.
-- Reviewed state is tracked at both the commit level and the file level.
+- Viewed state is tracked at both the commit level and the file level.
 - Comments belong to specific lines or ranges in a specific commit diff.
-- Comments can be sent to Codex in a structured format.
+- Comments can be copied to Codex in a compact structured format.
 - Fixes are reviewable before a comment is marked resolved.
 
 ## Core Workflow
@@ -22,9 +22,9 @@ Skeptic is built around a few review habits:
 1. Launch Skeptic from a worktree.
 2. Select a base ref, usually the upstream branch.
 3. Review each commit in `base..HEAD`.
-4. Mark files as reviewed inside each commit.
+4. Mark files as viewed inside each commit.
 5. Add line or range comments while reading the diff.
-6. Send selected comments to Codex as a structured review bundle.
+6. Copy selected comments to Codex as a structured review bundle.
 7. Ask Codex to create linked `fixup!` commits.
 8. Review those fixup commits in Skeptic.
 9. Manually mark comments resolved after the fix is reviewed.
@@ -41,8 +41,8 @@ State includes:
 - Repository root and worktree path.
 - Base ref and reviewed head.
 - Commit SHA and patch-id.
-- Commit reviewed status.
-- Per-file reviewed status.
+- Commit viewed status.
+- Per-file viewed status.
 - Per-hunk accepted status.
 - Inline comments and ranges.
 - Comment lifecycle state.
@@ -65,6 +65,8 @@ rewritten:
 - Start and end line.
 - Hunk header.
 - Selected text.
+- Replacement hint, when available from reviewer context.
+- Target commit subject.
 - A few context lines before and after the selection.
 
 When a branch is rewritten, Skeptic suggests carry-forward mappings using
@@ -79,10 +81,16 @@ of that idea because it reviews rewritten commit stacks, not server-side PRs.
 
 ## Codex Handoff
 
-Skeptic sends selected review comments to Codex without leaving the review
+Skeptic copies selected review comments to Codex without leaving the review
 workspace. The UI shows the selected Codex thread title next to the handoff
-controls, so the reviewer can confirm where comments will be sent before
-posting.
+controls, so the reviewer can confirm where comments are going before copying.
+
+The `Copy for Codex` action writes a compact line-delimited JSON payload to the
+clipboard and focuses the target Codex thread with `codex://threads/<thread-id>`.
+Each comment includes the commit, path, diff side, line range, body, selected
+text, surrounding diff hunk, and target commit subject. Skeptic omits redundant
+session data such as branch and worktree path because the target Codex thread
+already provides that context.
 
 When Codex finishes a fix, Skeptic links the resulting `fixup!` commit back to
 the original comment. The reviewer can inspect that fixup in the same
@@ -109,7 +117,7 @@ reviewer decides whether the issue is resolved.
 Default flow:
 
 1. Reviewer writes a Skeptic comment.
-2. Reviewer sends the comment to Codex.
+2. Reviewer copies the comment bundle to Codex.
 3. Codex creates a `fixup!` commit.
 4. The fixup commit includes a trailer linking it to the comment.
 5. Skeptic detects the fixup commit.
@@ -149,7 +157,7 @@ Skeptic feels like a workbench, not a PR landing page.
 - The commit list is always visible.
 - The selected commit's file tree is always visible.
 - The diff is the main surface.
-- Reviewed state is visible without opening a modal.
+- Viewed state is visible without opening a modal.
 - Comment markers are visible inline.
 - Keyboard navigation works across commits, files, hunks, and comments.
 - The UI is dense, quiet, and optimized for repeated review.
@@ -170,8 +178,8 @@ The local app owns the review workspace:
 
 - The Git working directory is the source of commit and diff data.
 - Review state lives outside the repo by default.
-- Codex handoff uses the local app-server when available.
-- Clipboard export keeps the review bundle portable.
+- Codex handoff copies to the clipboard and focuses the target Codex thread.
+- Clipboard export keeps the review bundle portable and easy to inspect.
 - The internal model stays independent of GitHub's PR-centric review model.
 
 Skeptic keeps a few invariants so review history survives normal branch work:
@@ -179,7 +187,7 @@ Skeptic keeps a few invariants so review history survives normal branch work:
 - Review identity is not based on commit SHA alone.
 - Comment anchors include both diff position and surrounding context.
 - One fixup per comment is the default, not a storage limitation.
-- `codex app-server` is the primary handoff path, not the only export path.
+- `codex://threads/<thread-id>` focuses the target Codex thread after copying.
 
 ## GitHub Sync
 
@@ -203,7 +211,7 @@ sync is a translation layer rather than a rewrite of the review model.
 When reviewing commits from a remote pull request, Skeptic preserves file-level
 and commit-level reviewed state across new pushes. If a reviewed commit changes,
 Skeptic keeps the prior review state visible and shows what changed since that
-review, so the reviewer can inspect the new delta before marking it reviewed
+review, so the reviewer can inspect the new delta before marking it viewed
 again.
 
 ## References

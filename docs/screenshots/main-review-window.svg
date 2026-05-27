@@ -1,154 +1,195 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" role="img" aria-labelledby="title desc">
-  <title id="title">Skeptic commit review workspace mockup</title>
-  <desc id="desc">A desktop code review interface with commit stack, file tree, diff, reviewed status, and inline comment.</desc>
+  <title id="title">Skeptic commit review workspace</title>
+  <desc id="desc">A dark macOS code review window with a Codex chat picker, commit stack, file tree, unified diff, viewed controls, and a local comment card.</desc>
   <defs>
     <style>
-      .bg { fill: #f6f3ee; }
-      .window { fill: #ffffff; stroke: #d8d2c8; stroke-width: 1; }
-      .bar { fill: #23272e; }
-      .panel { fill: #fbfaf8; stroke: #dfd8ce; stroke-width: 1; }
-      .panel-dark { fill: #2f343b; }
-      .text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #24272c; }
-      .white { fill: #ffffff; }
-      .muted { fill: #6c7179; }
+      .bg { fill: #0a0a0a; }
+      .window { fill: #0a0a0a; stroke: #2c2c2c; stroke-width: 1; }
+      .bar { fill: #0a0a0a; stroke: #1d1d1d; stroke-width: 1; }
+      .panel { fill: #0a0a0a; stroke: #1d1d1d; stroke-width: 1; }
+      .panel-raised { fill: #171717; stroke: #1d1d1d; stroke-width: 1; }
+      .panel-hover { fill: #1d1d1d; stroke: #2c2c2c; stroke-width: 1; }
+      .selected { fill: #19283c; stroke: rgba(105, 177, 255, .46); stroke-width: 1; }
+      .green { fill: #071f16; stroke: rgba(96, 209, 153, .42); stroke-width: 1; }
+      .green-fill { fill: #071f16; }
+      .amber-fill { fill: #2b230f; }
+      .blue-fill { fill: #19283c; }
+      .red-fill { fill: #2a1213; }
+      .text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #fafafa; }
+      .muted { fill: #a3a3a3; }
+      .dim { fill: #737373; }
+      .blue-text { fill: #69b1ff; }
+      .green-text { fill: #60d199; }
+      .amber-text { fill: #ffd452; }
+      .red-text { fill: #ff6762; }
       .tiny { font-size: 12px; }
-      .small { font-size: 14px; }
-      .body { font-size: 16px; }
-      .heading { font-size: 18px; font-weight: 700; }
-      .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 14px; }
-      .pill { fill: #e9edf1; }
-      .selected { fill: #e5f0ff; stroke: #7aa7df; stroke-width: 1; }
-      .green { fill: #dff4e6; }
-      .green-text { fill: #257a42; }
-      .red { fill: #fde8e5; }
-      .red-text { fill: #b3473b; }
-      .blue { fill: #dcecff; }
-      .blue-text { fill: #296cae; }
-      .amber { fill: #fff0cd; }
-      .amber-text { fill: #8c6515; }
-      .line-add { fill: #e8f6ec; }
-      .line-del { fill: #fdecea; }
-      .line-neutral { fill: #ffffff; }
-      .comment { fill: #fffaf0; stroke: #d6a93c; stroke-width: 1.5; }
-      .divider { stroke: #ded8ce; stroke-width: 1; }
+      .small { font-size: 13px; }
+      .body { font-size: 15px; }
+      .heading { font-size: 16px; font-weight: 700; }
+      .comment-heading { font-size: 20px; font-weight: 650; }
+      .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: 14px; }
+      .button { fill: #101010; stroke: #2c2c2c; stroke-width: 1; }
+      .button-green { fill: #071f16; stroke: rgba(96, 209, 153, .42); stroke-width: 1; }
+      .divider { stroke: #1d1d1d; stroke-width: 1; }
+      .line-add { fill: #071f16; }
+      .line-del { fill: #2a1213; }
+      .line-neutral { fill: #0f0f0f; }
+      .codebar { fill: #171717; }
+      .popover { fill: #101010; stroke: #2c2c2c; stroke-width: 1; filter: drop-shadow(0 18px 28px rgba(0,0,0,.35)); }
+      .comment-card { fill: #222222; stroke: #343434; stroke-width: 1; filter: drop-shadow(0 14px 24px rgba(0,0,0,.26)); }
+      .comment-icon { fill: #161616; stroke: rgba(255,255,255,.06); stroke-width: 1; }
     </style>
   </defs>
 
   <rect class="bg" width="1440" height="900"/>
-  <rect x="36" y="28" width="1368" height="844" rx="12" class="window"/>
-  <rect x="36" y="28" width="1368" height="52" rx="12" class="bar"/>
-  <rect x="36" y="62" width="1368" height="18" class="bar"/>
+  <rect x="28" y="24" width="1384" height="852" rx="12" class="window"/>
+  <rect x="28" y="24" width="1384" height="52" rx="12" class="bar"/>
+  <rect x="28" y="60" width="1384" height="16" class="bg"/>
 
-  <circle cx="64" cy="54" r="6" fill="#f46b5d"/>
-  <circle cx="84" cy="54" r="6" fill="#f3bd4f"/>
-  <circle cx="104" cy="54" r="6" fill="#57c46f"/>
-  <text x="130" y="60" class="text small white">skeptic - /Users/dphillips/src/airlift - review origin/main..HEAD</text>
-  <text x="846" y="59" class="text tiny white">Codex: Build local code review app</text>
-  <rect x="1118" y="42" width="102" height="24" rx="12" fill="#3d4650"/>
-  <text x="1138" y="59" class="text tiny white">7 comments</text>
-  <rect x="1232" y="42" width="138" height="24" rx="12" fill="#406a4b"/>
-  <text x="1252" y="59" class="text tiny white">Send to Codex</text>
+  <circle cx="56" cy="50" r="6" fill="#ff5f57"/>
+  <circle cx="76" cy="50" r="6" fill="#ffbd2e"/>
+  <circle cx="96" cy="50" r="6" fill="#28c840"/>
 
-  <rect x="56" y="100" width="326" height="744" rx="8" class="panel"/>
-  <text x="76" y="132" class="text heading">Commit Stack</text>
-  <text x="76" y="154" class="text tiny muted">origin/main..HEAD - 8 commits</text>
+  <rect x="116" y="34" width="136" height="32" rx="8" class="button"/>
+  <text x="145" y="55" class="text small">Codex Chat</text>
+  <path d="M134 44l5 6-5 6h8l5-6-5-6z" fill="#fafafa" opacity=".86"/>
+  <path d="M232 46l5 5 5-5" fill="none" stroke="#a3a3a3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <rect x="76" y="180" width="286" height="74" rx="8" class="green"/>
-  <text x="94" y="205" class="text small green-text">reviewed</text>
-  <text x="94" y="228" class="text small">8f4c2a1 Normalize retry handling</text>
-  <text x="94" y="247" class="text tiny muted">4 files - 1 comment - fix pending</text>
+  <text x="272" y="46" class="text tiny muted">typed-array-functions</text>
+  <text x="272" y="63" class="text tiny dim">~/src/trino</text>
+  <text x="858" y="55" class="text tiny muted">trino · Support typed array functions</text>
+  <rect x="1128" y="34" width="136" height="32" rx="8" class="button-green"/>
+  <text x="1164" y="55" class="text small green-text">Copy for Codex</text>
+  <path d="M1148 43h10v10h-10zM1152 47h10v10h-10z" fill="none" stroke="#60d199" stroke-width="1.5"/>
 
-  <rect x="76" y="266" width="286" height="82" rx="8" class="selected"/>
-  <text x="94" y="292" class="text small blue-text">in review</text>
-  <text x="94" y="315" class="text small">41c09de Split coordinator state</text>
-  <text x="94" y="334" class="text tiny muted">6 files - 2 comments - 4/6 files reviewed</text>
+  <rect x="28" y="76" width="310" height="800" class="panel"/>
+  <rect x="338" y="76" width="360" height="800" class="panel"/>
+  <rect x="698" y="76" width="6" height="800" fill="#0a0a0a"/>
+  <rect x="704" y="76" width="708" height="800" class="panel"/>
 
-  <rect x="76" y="360" width="286" height="74" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
-  <text x="94" y="385" class="text small amber-text">needs review</text>
-  <text x="94" y="408" class="text small">c2c8812 Add timeout budget</text>
-  <text x="94" y="427" class="text tiny muted">3 files - no comments</text>
+  <rect x="28" y="76" width="310" height="60" class="panel"/>
+  <text x="48" y="110" class="text heading">Commit Stack</text>
+  <text x="48" y="128" class="text tiny muted">3/8 viewed</text>
 
-  <rect x="76" y="446" width="286" height="74" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
-  <text x="94" y="471" class="text small muted">not started</text>
-  <text x="94" y="494" class="text small">c91b602 Remove dead config path</text>
-  <text x="94" y="513" class="text tiny muted">2 files</text>
+  <rect x="48" y="158" width="270" height="78" rx="8" class="green"/>
+  <text x="62" y="181" class="text small green-text">reviewed</text>
+  <text x="62" y="205" class="text small">Fix array coercions</text>
+  <text x="266" y="205" class="text tiny muted">fd2a81c4</text>
+  <rect x="62" y="214" width="72" height="18" rx="9" class="green-fill"/>
+  <text x="76" y="227" class="text tiny green-text">viewed</text>
 
-  <rect x="76" y="548" width="286" height="168" rx="8" fill="#ffffff" stroke="#e1dbd1"/>
-  <text x="94" y="578" class="text heading">Session</text>
-  <text x="94" y="608" class="text small muted">Reviewed commits</text>
-  <rect x="226" y="594" width="114" height="18" rx="9" class="pill"/>
-  <text x="240" y="608" class="text tiny">1 / 8 complete</text>
-  <text x="94" y="642" class="text small muted">Open comments</text>
-  <rect x="226" y="628" width="114" height="18" rx="9" class="amber"/>
-  <text x="260" y="642" class="text tiny amber-text">7</text>
-  <text x="94" y="676" class="text small muted">Fixups pending</text>
-  <rect x="226" y="662" width="114" height="18" rx="9" class="blue"/>
-  <text x="260" y="676" class="text tiny blue-text">3</text>
+  <rect x="48" y="248" width="270" height="88" rx="8" class="selected"/>
+  <text x="62" y="272" class="text small amber-text">needs review</text>
+  <text x="62" y="296" class="text small">Support typed arrays</text>
+  <text x="264" y="296" class="text tiny muted">01ec5383</text>
+  <rect x="62" y="308" width="96" height="18" rx="9" class="amber-fill"/>
+  <text x="78" y="321" class="text tiny amber-text">needs review</text>
+  <rect x="166" y="308" width="86" height="18" rx="9" class="blue-fill"/>
+  <text x="181" y="321" class="text tiny blue-text">1 comment</text>
 
-  <rect x="402" y="100" width="286" height="744" rx="8" class="panel"/>
-  <text x="422" y="132" class="text heading">Files In Commit</text>
-  <text x="422" y="154" class="text tiny muted">41c09de - 4 of 6 reviewed</text>
+  <rect x="48" y="348" width="270" height="78" rx="8" class="panel-raised"/>
+  <text x="62" y="372" class="text small amber-text">needs review</text>
+  <text x="62" y="396" class="text small">Add array tests</text>
+  <text x="266" y="396" class="text tiny muted">9b61c82e</text>
+  <rect x="62" y="406" width="94" height="18" rx="9" class="button"/>
+  <text x="78" y="419" class="text tiny dim">0 comments</text>
 
-  <rect x="422" y="182" width="246" height="42" rx="6" class="green"/>
-  <text x="444" y="208" class="text small">src/coordinator/state.ts</text>
-  <text x="636" y="208" class="text tiny green-text">done</text>
+  <rect x="48" y="438" width="270" height="78" rx="8" class="panel-raised"/>
+  <text x="62" y="462" class="text small muted">not started</text>
+  <text x="62" y="486" class="text small">Clean up imports</text>
+  <text x="266" y="486" class="text tiny muted">a390be10</text>
 
-  <rect x="422" y="236" width="246" height="42" rx="6" class="selected"/>
-  <text x="444" y="262" class="text small">src/coordinator/retry.ts</text>
-  <text x="625" y="262" class="text tiny blue-text">2 notes</text>
+  <rect x="338" y="76" width="360" height="60" class="panel"/>
+  <text x="358" y="110" class="text heading">Commit</text>
+  <rect x="572" y="90" width="32" height="32" rx="7" class="button"/>
+  <path d="M582 105h12M582 111h12" stroke="#a3a3a3" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="614" y="90" width="64" height="32" rx="7" class="button"/>
+  <text x="634" y="111" class="text small">Viewed</text>
+  <path d="M624 101v12m-6-6h12" stroke="#a3a3a3" stroke-width="1.4" stroke-linecap="round"/>
 
-  <rect x="422" y="290" width="246" height="42" rx="6" fill="#ffffff" stroke="#e1dbd1"/>
-  <text x="444" y="316" class="text small">src/client/session.ts</text>
-  <text x="626" y="316" class="text tiny muted">open</text>
+  <rect x="358" y="158" width="320" height="46" rx="8" class="green"/>
+  <text x="378" y="186" class="text small">core/trino-main</text>
+  <text x="604" y="186" class="text tiny green-text">viewed</text>
+  <rect x="358" y="216" width="320" height="46" rx="8" class="selected"/>
+  <text x="378" y="244" class="text small">KqlArrayFunctions.java</text>
+  <text x="596" y="244" class="text tiny blue-text">1 note</text>
+  <rect x="358" y="274" width="320" height="46" rx="8" class="panel-raised"/>
+  <text x="378" y="302" class="text small">KqlArraySetFunctions.java</text>
+  <text x="612" y="302" class="text tiny dim">open</text>
+  <rect x="358" y="332" width="320" height="46" rx="8" class="panel-raised"/>
+  <text x="378" y="360" class="text small">KqlArrayIndexOfFunctions.java</text>
+  <text x="612" y="360" class="text tiny dim">open</text>
 
-  <rect x="422" y="344" width="246" height="42" rx="6" fill="#ffffff" stroke="#e1dbd1"/>
-  <text x="444" y="370" class="text small">test/retry.test.ts</text>
-  <text x="626" y="370" class="text tiny muted">open</text>
+  <rect x="704" y="76" width="708" height="60" class="panel"/>
+  <text x="724" y="105" class="text heading">Support typed arrays</text>
+  <text x="724" y="125" class="text tiny muted">01ec5383</text>
+  <rect x="1104" y="92" width="30" height="30" rx="6" class="button"/>
+  <path d="M1112 106h14m-14 6h14" stroke="#69b1ff" stroke-width="1.5"/>
+  <rect x="1142" y="92" width="30" height="30" rx="6" class="button"/>
+  <path d="M1151 101v12m0 0l-5-5m5 5l5-5" stroke="#a3a3a3" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1180" y="92" width="30" height="30" rx="6" class="button"/>
+  <path d="M1189 101h12m-12 6h12m-12 6h12" stroke="#a3a3a3" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="1218" y="92" width="30" height="30" rx="6" class="button"/>
+  <path d="M1227 107h12m-6-6v12" stroke="#a3a3a3" stroke-width="1.5" stroke-linecap="round"/>
+  <rect x="1256" y="92" width="30" height="30" rx="6" class="button"/>
+  <path d="M1264 106h14m-14 6h14" stroke="#a3a3a3" stroke-width="1.5"/>
+  <rect x="1294" y="92" width="30" height="30" rx="6" class="button"/>
+  <path d="M1302 101h14v14h-14z" fill="none" stroke="#a3a3a3" stroke-width="1.4"/>
+  <rect x="1332" y="92" width="30" height="30" rx="6" class="button"/>
+  <path d="M1339 107h16m-13-6h10m-8 12h6" stroke="#a3a3a3" stroke-width="1.5" stroke-linecap="round"/>
 
-  <line x1="708" y1="100" x2="708" y2="844" class="divider"/>
+  <rect x="724" y="160" width="650" height="34" class="codebar"/>
+  <text x="744" y="182" class="mono muted">@@ -172,7 +172,8 @@ public static Long arrayIndexOf(...)</text>
+  <rect x="724" y="194" width="650" height="30" class="line-neutral"/>
+  <text x="744" y="214" class="mono dim"> 172</text>
+  <text x="812" y="214" class="mono">checkCondition(array != null, INVALID_FUNCTION_ARGUMENT);</text>
+  <rect x="724" y="224" width="650" height="30" class="line-del"/>
+  <text x="744" y="244" class="mono red-text">-173</text>
+  <text x="812" y="244" class="mono red-text">return arrayIndexOf(elementType, array, value);</text>
+  <rect x="724" y="254" width="650" height="30" class="line-add"/>
+  <text x="744" y="274" class="mono green-text">+173</text>
+  <text x="812" y="274" class="mono green-text">Long index = KqlArrayIndexOfFunctions.arrayIndexOf(...);</text>
+  <rect x="724" y="284" width="650" height="30" class="line-add"/>
+  <text x="744" y="304" class="mono green-text">+174</text>
+  <text x="812" y="304" class="mono green-text">return index == null ? 0 : index;</text>
+  <rect x="724" y="314" width="650" height="30" class="line-neutral"/>
+  <text x="744" y="334" class="mono dim"> 175</text>
+  <text x="812" y="334" class="mono">}</text>
 
-  <rect x="728" y="100" width="646" height="744" rx="8" class="panel"/>
-  <text x="752" y="132" class="text heading">src/coordinator/retry.ts</text>
-  <text x="752" y="154" class="text tiny muted">Split coordinator state - unified diff - 2 comments</text>
-  <rect x="1212" y="116" width="138" height="28" rx="14" class="green"/>
-  <text x="1242" y="135" class="text tiny green-text">Mark reviewed</text>
+  <rect x="758" y="374" width="586" height="188" rx="14" class="comment-card"/>
+  <rect x="758" y="428" width="586" height="1" fill="#343434"/>
+  <circle cx="794" cy="401" r="16" class="comment-icon"/>
+  <path d="M787 401a7 7 0 1 1 4 6l-3 1 1-3a7 7 0 0 1-2-4z" fill="none" stroke="#fafafa" stroke-width="1.4" stroke-linejoin="round"/>
+  <text x="824" y="408" class="text comment-heading">Local comment</text>
+  <text x="1166" y="408" class="text body muted">Comment on line L173</text>
+  <text x="794" y="469" class="text body">This calls through the old helper from the new location.</text>
+  <text x="794" y="494" class="text body">Use the local arrayIndexOf import instead.</text>
+  <text x="1238" y="532" class="text body muted">Edit</text>
+  <text x="1284" y="532" class="text body muted">Delete</text>
 
-  <rect x="752" y="180" width="598" height="34" class="panel-dark"/>
-  <text x="772" y="202" class="text mono white">@@ -37,10 +37,15 @@ function shouldRetry(request, error) {</text>
+  <rect x="724" y="594" width="650" height="34" class="codebar"/>
+  <text x="744" y="616" class="mono muted">@@ -241,6 +242,9 @@ public static Block arrayDistinct(...)</text>
+  <rect x="724" y="628" width="650" height="30" class="line-add"/>
+  <text x="744" y="648" class="mono green-text">+242</text>
+  <text x="812" y="648" class="mono green-text">TypedSet typedSet = new TypedSet(elementType, array.getPositionCount());</text>
+  <rect x="724" y="658" width="650" height="30" class="line-neutral"/>
+  <text x="744" y="678" class="mono dim"> 243</text>
+  <text x="812" y="678" class="mono">return buildDistinctArray(array, typedSet);</text>
 
-  <rect x="752" y="214" width="598" height="30" class="line-neutral"/>
-  <text x="772" y="234" class="mono muted"> 37</text>
-  <text x="826" y="234" class="mono">if (!request.idempotent) return false;</text>
-
-  <rect x="752" y="244" width="598" height="30" class="line-del"/>
-  <text x="772" y="264" class="mono red-text">-38</text>
-  <text x="826" y="264" class="mono red-text">return error.status &gt;= 500;</text>
-
-  <rect x="752" y="274" width="598" height="30" class="line-add"/>
-  <text x="772" y="294" class="mono green-text">+38</text>
-  <text x="826" y="294" class="mono green-text">const retryable = error.status &gt;= 500;</text>
-
-  <rect x="752" y="304" width="598" height="30" class="line-add"/>
-  <text x="772" y="324" class="mono green-text">+39</text>
-  <text x="826" y="324" class="mono green-text">return retryable || error.code === "ECONNRESET";</text>
-
-  <rect x="752" y="334" width="598" height="30" class="line-neutral"/>
-  <text x="772" y="354" class="mono muted"> 40</text>
-  <text x="826" y="354" class="mono">}</text>
-
-  <rect x="794" y="384" width="488" height="132" rx="8" class="comment"/>
-  <text x="818" y="414" class="text small amber-text">np_014 - open - sent to Codex</text>
-  <text x="818" y="442" class="text small">This now retries ECONNRESET for non-idempotent requests.</text>
-  <text x="818" y="466" class="text small">Please preserve the previous guard or justify why this is safe.</text>
-  <rect x="818" y="484" width="126" height="22" rx="11" class="amber"/>
-  <text x="838" y="500" class="text tiny amber-text">fix pending</text>
-
-  <rect x="752" y="552" width="598" height="34" class="panel-dark"/>
-  <text x="772" y="574" class="text mono white">@@ -71,6 +76,9 @@ export function retryBudget(...) {</text>
-  <rect x="752" y="586" width="598" height="30" class="line-add"/>
-  <text x="772" y="606" class="mono green-text">+76</text>
-  <text x="826" y="606" class="mono green-text">budget.recordAttempt(request.key);</text>
-  <rect x="752" y="616" width="598" height="30" class="line-neutral"/>
-  <text x="772" y="636" class="mono muted"> 77</text>
-  <text x="826" y="636" class="mono">return budget.remaining(request.key);</text>
+  <rect x="116" y="78" width="680" height="214" rx="8" class="popover"/>
+  <text x="132" y="104" class="text small" font-weight="650">Recent Codex Chats</text>
+  <rect x="758" y="88" width="22" height="22" rx="6" fill="#171717"/>
+  <path d="M764 94l10 10m0-10l-10 10" stroke="#a3a3a3" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="128" y="120" width="656" height="48" rx="6" class="selected"/>
+  <text x="142" y="148" class="text tiny blue-text" font-weight="650">trino</text>
+  <text x="266" y="148" class="text small">Support typed array functions</text>
+  <text x="708" y="148" class="text tiny dim">current</text>
+  <rect x="128" y="174" width="656" height="48" rx="6" fill="transparent"/>
+  <text x="142" y="202" class="text tiny blue-text" font-weight="650">airlift</text>
+  <text x="266" y="202" class="text small">Remove com.amazonaws from POM</text>
+  <text x="696" y="202" class="text tiny dim">11 min ago</text>
+  <rect x="128" y="228" width="656" height="48" rx="6" fill="transparent"/>
+  <text x="142" y="256" class="text tiny blue-text" font-weight="650">presto</text>
+  <text x="266" y="256" class="text small">Isolate ranger authorization</text>
+  <text x="704" y="256" class="text tiny dim">1 hr ago</text>
 </svg>
