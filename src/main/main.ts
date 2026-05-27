@@ -20,6 +20,7 @@ const reviewWindowsByThreadId = new Map<string, BrowserWindow>();
 const appName = "Skeptic";
 const reviewWindowMinWidth = 1640;
 const reviewWindowMinHeight = 720;
+const threadChangeCheckConcurrency = 8;
 let previousReviewWindowState: ReviewWindowState | null = null;
 let reviewWindowSizeSaveTimer: NodeJS.Timeout | null = null;
 
@@ -356,21 +357,33 @@ async function openCodexThreadWindow(thread: CodexThreadSummary): Promise<void> 
 }
 
 async function filterThreadsWithChanges(threads: CodexThreadSummary[]): Promise<CodexThreadSummary[]> {
-  const candidates: CodexThreadSummary[] = [];
-  for (const thread of threads) {
-    if (await threadHasChanges(thread)) candidates.push(thread);
-  }
-  return candidates;
+  const hasChanges = await mapWithConcurrency(threads, threadChangeCheckConcurrency, threadHasChanges);
+  return threads.filter((_thread, index) => hasChanges[index]);
 }
 
 async function threadHasChanges(thread: CodexThreadSummary): Promise<boolean> {
   try {
     const git = await GitService.create(thread.cwd);
     const baseRef = defaultBaseRef ?? await git.defaultBase();
-    return (await git.commits(baseRef)).length > 0;
+    return git.hasReviewableChanges(baseRef);
   } catch {
     return false;
   }
+}
+
+async function mapWithConcurrency<T, R>(items: T[], concurrency: number, mapper: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  const workerCount = Math.min(concurrency, items.length);
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex;
+      nextIndex += 1;
+      results[index] = await mapper(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return results;
 }
 
 function reviewWindowTitle(thread: CodexThreadSummary): string {

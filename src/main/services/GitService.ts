@@ -64,6 +64,18 @@ export class GitService {
     return commits;
   }
 
+  async hasReviewableChanges(baseRef: string | null): Promise<boolean> {
+    const args = baseRef
+      ? ["rev-list", "--max-count=1", `${baseRef}..HEAD`]
+      : ["rev-list", "--max-count=1", "HEAD"];
+    try {
+      if ((await this.git.raw(args)).trim()) return true;
+    } catch (error) {
+      if (baseRef) throw error;
+    }
+    return this.hasWorkingTreeChanges();
+  }
+
   async commit(sha: string): Promise<CommitSummary> {
     if (sha === WORKTREE_CHANGE_SHA) return this.worktreeCommit();
 
