@@ -1,5 +1,7 @@
 import { spawn } from "node:child_process";
+import { constants } from "node:fs";
 import fs from "node:fs/promises";
+import path from "node:path";
 import { codexThreadProjectName, isCodexChatCwd } from "../../shared/codex.js";
 import type { CodexThreadSummary } from "../../shared/types.js";
 
@@ -30,6 +32,8 @@ interface ThreadListParams {
   sortDirection: "asc" | "desc";
   sortKey: "updated_at";
 }
+
+let codexExecutablePromise: Promise<string> | null = null;
 
 export class CodexService {
   async listThreads(limit = 200): Promise<CodexThreadSummary[]> {
@@ -74,9 +78,10 @@ export class CodexService {
     return new Set(threads.map((thread) => thread.id));
   }
 
-  private request<T>(method: string, params: unknown): Promise<T> {
+  private async request<T>(method: string, params: unknown): Promise<T> {
+    const codexExecutable = await resolveCodexExecutable();
     return new Promise((resolve, reject) => {
-      const child = spawn("codex", ["app-server", "--listen", "stdio://"], {
+      const child = spawn(codexExecutable, ["app-server", "--listen", "stdio://"], {
         stdio: ["pipe", "pipe", "pipe"],
       });
       const timeout = setTimeout(() => {
@@ -140,6 +145,43 @@ export class CodexService {
       })}\n`);
       child.stdin.write(`${JSON.stringify({ id: 2, method, params })}\n`);
     });
+  }
+}
+
+async function resolveCodexExecutable(): Promise<string> {
+  codexExecutablePromise ??= findCodexExecutable();
+  return codexExecutablePromise;
+}
+
+async function findCodexExecutable(): Promise<string> {
+  const candidates = [
+    process.env.CODEX_EXECUTABLE,
+    ...pathCandidates("codex"),
+    "/opt/homebrew/bin/codex",
+    "/usr/local/bin/codex",
+    "/Applications/Codex.app/Contents/Resources/codex",
+  ].filter(Boolean) as string[];
+
+  for (const candidate of candidates) {
+    if (await isExecutable(candidate)) return candidate;
+  }
+
+  throw new Error(`Could not find the Codex executable. Checked: ${candidates.join(", ")}`);
+}
+
+function pathCandidates(command: string): string[] {
+  return (process.env.PATH ?? "")
+    .split(path.delimiter)
+    .filter(Boolean)
+    .map((entry) => path.join(entry, command));
+}
+
+async function isExecutable(filePath: string): Promise<boolean> {
+  try {
+    await fs.access(filePath, constants.X_OK);
+    return true;
+  } catch {
+    return false;
   }
 }
 
