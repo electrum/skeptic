@@ -111,7 +111,7 @@ export class ReviewApp {
     return {
       commentCount: comments.length,
       focusedThread: false,
-      payload: buildCodexHandoffJson(comments),
+      payload: buildCodexHandoffJsonLines(comments),
     };
   }
 
@@ -131,39 +131,20 @@ export class ReviewApp {
   }
 }
 
-function buildCodexHandoffJson(comments: ReviewComment[]): string {
-  const commits = [];
-  for (const [commitSha, commitComments] of groupBy(comments, (comment) => comment.commitSha)) {
-    const files = [];
-    for (const [filePath, fileComments] of groupBy(commitComments, (comment) => comment.path)) {
-      files.push({
-        path: filePath,
-        comments: fileComments.map((comment) => {
-          const selectedText = typeof comment.context.selectedText === "string" ? comment.context.selectedText : "";
-          return {
-            id: comment.id,
-            side: comment.side,
-            line: comment.lineStart,
-            ...(comment.lineEnd !== comment.lineStart ? { endLine: comment.lineEnd } : {}),
-            status: comment.status,
-            ...(selectedText ? { code: selectedText } : {}),
-            body: comment.body,
-          };
-        }),
-      });
-    }
-    commits.push({ sha: commitSha, files });
-  }
-  return `${JSON.stringify({ commits }, null, 2)}\n`;
-}
-
-function groupBy<T>(items: T[], keyFor: (item: T) => string): Map<string, T[]> {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const key = keyFor(item);
-    const group = groups.get(key);
-    if (group) group.push(item);
-    else groups.set(key, [item]);
-  }
-  return groups;
+function buildCodexHandoffJsonLines(comments: ReviewComment[]): string {
+  const lines = comments.map((comment) => {
+    const selectedText = typeof comment.context.selectedText === "string" ? comment.context.selectedText : "";
+    return JSON.stringify({
+      id: comment.id,
+      commit: comment.commitSha,
+      path: comment.path,
+      side: comment.side,
+      line: comment.lineStart,
+      ...(comment.lineEnd !== comment.lineStart ? { endLine: comment.lineEnd } : {}),
+      status: comment.status,
+      ...(selectedText ? { code: selectedText } : {}),
+      body: comment.body,
+    });
+  });
+  return lines.length > 0 ? `${lines.join("\n")}\n` : "";
 }
