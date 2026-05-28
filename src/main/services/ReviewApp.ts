@@ -113,7 +113,7 @@ export class ReviewApp {
     return {
       commentCount: comments.length,
       focusedThread: false,
-      payload: await buildCodexHandoffJsonLines(comments, this.git),
+      payload: await buildCodexHandoffPayload(comments, this.git),
     };
   }
 
@@ -133,7 +133,7 @@ export class ReviewApp {
   }
 }
 
-async function buildCodexHandoffJsonLines(comments: ReviewComment[], git: GitService): Promise<string> {
+async function buildCodexHandoffPayload(comments: ReviewComment[], git: GitService): Promise<string> {
   const subjects = await subjectsByCommit(comments, git);
   const patches = await patchesByCommentTarget(comments, git);
   const lines = comments.map((comment) => {
@@ -153,7 +153,9 @@ async function buildCodexHandoffJsonLines(comments: ReviewComment[], git: GitSer
       body: comment.body,
     });
   });
-  return lines.length > 0 ? `${lines.join("\n")}\n` : "";
+  return lines.length > 0
+    ? `Address the following comments. Summarize the comments that were addressed.\n\n\`\`\`\n${lines.join("\n")}\n\`\`\`\n`
+    : "";
 }
 
 async function subjectsByCommit(comments: ReviewComment[], git: GitService): Promise<Map<string, string>> {
