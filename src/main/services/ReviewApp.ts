@@ -154,7 +154,7 @@ async function buildCodexHandoffPayload(comments: ReviewComment[], git: GitServi
     });
   });
   return lines.length > 0
-    ? `Address the following comments. Summarize the comments that were addressed.\n\n\`\`\`\n${lines.join("\n")}\n\`\`\`\n`
+    ? `Address the following comments in the appropriate commits. Summarize the comments that were addressed.\n\n\`\`\`\n${lines.join("\n")}\n\`\`\`\n`
     : "";
 }
 
