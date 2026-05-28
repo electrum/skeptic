@@ -62,6 +62,7 @@ const defaultFontFamilyOption: SettingOption<DiffFontFamily> = {
 const defaultFontSize: DiffFontSize = "14px";
 const defaultLineHeight: DiffLineHeight = "25px";
 const contextExpansionLineCount = 10;
+const diffCollapsedContextThreshold = 1;
 const diffVirtualizationHunkLineCount = 128;
 const iconTooltipDelayMs = 220;
 const handoffMessageDurationMs = 2200;
@@ -2148,9 +2149,9 @@ function DiffsCodeView({
     "--diffs-line-height": diffLineHeight,
   } as CSSProperties;
   const codeViewItemMetrics = useMemo(() => ({
-    hunkLineCount: diffVirtualizationHunkLineCount,
+    hunkLineCount: codeViewHunkLineCount(items, diffStyle, expandUnchanged, diff?.options),
     lineHeight: cssPixelNumber(diffLineHeight, cssPixelNumber(defaultLineHeight, 25)),
-  }), [diffLineHeight]);
+  }), [diff?.options, diffLineHeight, diffStyle, expandUnchanged, items]);
   const effectiveLineDiffType = diff?.options.hideJavaImports || diff?.options.ignoreWhitespace ? "none" : lineDiffType;
 
   useEffect(() => {
@@ -2287,6 +2288,7 @@ function DiffsCodeView({
         disableLineNumbers: !showLineNumbers,
         enableGutterUtility: true,
         enableLineSelection: true,
+        collapsedContextThreshold: diffCollapsedContextThreshold,
         expansionLineCount: contextExpansionLineCount,
         expandUnchanged,
         hunkSeparators: "line-info",
@@ -2922,6 +2924,49 @@ function parseDiffFilesWithContents(
 
 function diffOptionsCacheKey(options: DiffOptions): string {
   return `${options.hideJavaImports ? "java" : "all"}:${options.ignoreWhitespace ? "ws" : "space"}`;
+}
+
+function codeViewHunkLineCount(
+  items: CodeViewItem<CodeReviewAnnotation>[],
+  diffStyle: DiffStyle,
+  expandUnchanged: boolean,
+  options: DiffOptions | undefined,
+): number {
+  if (!options?.hideJavaImports && !options?.ignoreWhitespace) return diffVirtualizationHunkLineCount;
+
+  let maxLineCount = diffVirtualizationHunkLineCount;
+  for (const item of items) {
+    if (item.type !== "diff") continue;
+    maxLineCount = Math.max(maxLineCount, collapsedRenderedLineCount(item.fileDiff, diffStyle, expandUnchanged));
+  }
+  return maxLineCount;
+}
+
+function collapsedRenderedLineCount(fileDiff: FileDiffMetadata, diffStyle: DiffStyle, expandUnchanged: boolean): number {
+  const hunkLineCount = (hunk: Hunk) => diffStyle === "split" ? hunk.splitLineCount : hunk.unifiedLineCount;
+  if (fileDiff.isPartial) return fileDiff.hunks.reduce((total, hunk) => total + hunkLineCount(hunk), 0);
+
+  let count = 0;
+  for (const hunk of fileDiff.hunks) {
+    count += hunkLineCount(hunk);
+    count += collapsedContextVisibleLineCount(hunk.collapsedBefore, expandUnchanged);
+  }
+
+  const lastHunk = fileDiff.hunks.at(-1);
+  if (!lastHunk) return count;
+
+  const additionRemaining = fileDiff.additionLines.length - (lastHunk.additionLineIndex + lastHunk.additionCount);
+  const deletionRemaining = fileDiff.deletionLines.length - (lastHunk.deletionLineIndex + lastHunk.deletionCount);
+  if (additionRemaining === deletionRemaining) {
+    count += collapsedContextVisibleLineCount(additionRemaining, expandUnchanged);
+  }
+  return count;
+}
+
+function collapsedContextVisibleLineCount(lineCount: number, expandUnchanged: boolean): number {
+  if (lineCount <= 0) return 0;
+  if (expandUnchanged) return lineCount;
+  return lineCount <= diffCollapsedContextThreshold ? lineCount : 0;
 }
 
 function splitGitDiffFiles(patch: string): string[] {
